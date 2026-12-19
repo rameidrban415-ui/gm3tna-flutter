@@ -121,11 +121,8 @@ class RoomTheme {
   Color get notificationSurfaceColor => isRoomActive
       ? Color.alphaBlend(Colors.white.withValues(alpha: 0.12), barColor)
       : defaultProgramColor;
-  /// لون شريط الإشعارات وشريط أزرار الرجوع: نفس لون الغرفة بدرجة أغمق
-  /// قليلاً (مثل المرجع) — وليس أسود/غامق.
-  Color get systemBarColor => isRoomActive
-      ? Color.lerp(barColor, Colors.black, 0.18)!
-      : defaultProgramColor;
+  /// يوحّد لون شريط الحالة والتنقل مع سطح إشعارات الغرفة.
+  Color get systemBarColor => notificationSurfaceColor;
   Color get systemNavigationSurfaceColor => systemBarColor;
   Color get controlSurfaceColor => interfaceColor;
   Color get roomMenuSurfaceColor =>
