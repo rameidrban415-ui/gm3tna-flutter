@@ -28,7 +28,7 @@ const double roomMicStatusCardLeadingGap = 8;
 const double roomMicStatusTitleFontSize = 15;
 const double roomMicStatusSubtitleFontSize = 12;
 const double roomMemberStateSingleSlotWidth = 29;
-const double roomMemberStateMultipleSlotWidth = 48;
+const double roomMemberStateMultipleSlotWidth = 52;
 
 /* «علامة (الحالة) وميوت شوية كبرة بقائمة الأعضاء — كبرها درجة وحدة»
  * (v6.58.87): الحالة ١٧ ← ٢٠، والميوت ١٣ ← ١٥، والمربع اللي يجمعهن على زاوية
