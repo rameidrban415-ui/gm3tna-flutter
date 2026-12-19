@@ -1,0 +1,66 @@
+name: rooh_voice
+description: "روّح الصوتي — غرف صوت ودردشة حسب الدول."
+publish_to: 'none'
+version: 6.59.85+120302
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # «'package:flutter/material.dart' is deprecated … Use package:material_ui»:
+  # مكتبة Material صارت حزمة مستقلة من Flutter 3.47. أي نسخة 1.x تتوافق
+  # ويا Flutter المنصّب عندك (pub يختار المناسبة).
+  material_ui: '>=1.0.0 <2.0.0'
+  flutter_webrtc: ^1.6.2
+  permission_handler: ^11.4.0
+  web_socket_channel: ^3.0.1
+  # اختيار صورة من جهاز المستخدم لغلاف الغرفة.
+  # المستخدم: «خلي اكدر ارفع صورة من جهازي على الروم مو رابط».
+  image_picker: ^1.1.2
+  image: ^4.2.0
+  video_player: ^2.9.0
+  video_player_win: ^3.3.1
+  file_picker: ^8.1.2
+  just_audio: ^0.9.42
+  just_audio_media_kit: ^2.1.0
+  media_kit_libs_windows_audio: ^1.0.9
+  audio_session: ^0.1.25
+  path_provider: ^2.1.4
+  shared_preferences: ^2.3.2
+  cupertino_icons: ^1.0.8
+  connectivity_plus: ^7.3.2
+  # تسجيل المايك كإطارات PCM خام + تشغيلها — هذا مسار الصوت اللي
+  # يمشي عبر السيرفر، فيشتغل بين أي شبكتين بلا حاجة لسيرفر TURN.
+  record: ^7.1.2
+  flutter_pcm_sound: ^3.3.3
+  # نداءات HTTP لقوائم الدول والغرف (تشتغل على الجوال والويب).
+  http: ^1.2.2
+
+# «cppwinrt : error No mapping for the Unicode character … Failed to run
+# cppwinrt.exe» ببناء ويندوز: نسخة محلية من permission_handler_windows بلا
+# كود C++/WinRT (ويندوز ما يحتاج أذونات من التطبيق أصلاً).
+dependency_overrides:
+  permission_handler_windows:
+    path: packages/permission_handler_windows
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/gm3tna_logo.png
+    - assets/room_icons/
+    - assets/settings_icons/
+    - assets/reference_icons/
+    - assets/emoji/
+    - assets/smileys/
+    - assets/smileys/thumb/
+    - assets/flags/
+    - assets/profile_icons/
+    - assets/royal_backgrounds/
+    - assets/sounds/

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.18)
+project(rooh_share LANGUAGES C CXX)
+add_subdirectory("../../../../../native/playback" playback)
+add_library(rooh_share SHARED jni.cpp)
+target_link_libraries(rooh_share PRIVATE rooh_playback)

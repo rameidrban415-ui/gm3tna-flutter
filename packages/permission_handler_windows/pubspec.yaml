@@ -1,0 +1,24 @@
+name: permission_handler_windows
+description: >-
+  نسخة محلية بدون كود ويندوز (C++/WinRT) لـ permission_handler. الأصلية تشغّل
+  cppwinrt.exe وقت البناء، وهو يفشل بـ «No mapping for the Unicode character»
+  إذا المسار أو إعدادات اللغة بيها حروف عربية. ويندوز أصلاً ما يطلب أذونات
+  للمايك والكامرة من التطبيق (من إعدادات الخصوصية بالنظام)، فكلشي «مسموح».
+version: 0.2.2+rooh
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  permission_handler_platform_interface: ^4.4.1
+
+flutter:
+  plugin:
+    implements: permission_handler
+    platforms:
+      windows:
+        dartPluginClass: PermissionHandlerWindows
