@@ -7807,10 +7807,16 @@ class _MemberTile extends StatelessWidget {
             border: const Border(
               bottom: BorderSide(color: Color(0xFFD9D9D9), width: 1),
             ),
-            image: customBanner.isEmpty && profileBackground == null
+            image: (customBanner.isEmpty || client == null) && profileBackground == null
                 ? null
                 : DecorationImage(
-                    image: customBanner.isNotEmpty ? roohSmallNetImage('${client.httpBase}$customBanner', size: 720, headers: client.privateMediaHeaders) : AssetImage(profileBackground!),
+                    image: customBanner.isNotEmpty && client != null
+                        ? roohSmallNetImage(
+                            '${client.httpBase}$customBanner',
+                            size: 720,
+                            headers: client.privateMediaHeaders,
+                          )
+                        : AssetImage(profileBackground!),
                     fit: BoxFit.cover,
                     colorFilter: roomCardBackgroundFilter(member.bgStrength),
                   ),
@@ -8198,10 +8204,10 @@ class _MemberTile extends StatelessWidget {
             border: const Border(
               bottom: BorderSide(color: Color(0xFFE3E3E3), width: 1),
             ),
-            image: customBanner.isEmpty && profileBackground == null
+            image: (customBanner.isEmpty || client == null) && profileBackground == null
                 ? null
                 : DecorationImage(
-                    image: customBanner.isNotEmpty
+                    image: customBanner.isNotEmpty && client != null
                         ? roohSmallNetImage(
                             '${client.httpBase}$customBanner',
                             size: 720,
