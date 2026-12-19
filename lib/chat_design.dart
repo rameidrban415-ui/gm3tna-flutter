@@ -165,7 +165,7 @@ String roomSmileyAsset(int code) {
       : kind == 'p'
       ? 'png'
       : 'gif';
-  return 'assets/smileys/s$code.$ext';
+  return 'assets/smileys/y/s$code.$ext';
 }
 
 /// الصورة الثابتة (تظهر باللوحة).
