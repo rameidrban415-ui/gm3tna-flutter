@@ -41,8 +41,20 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub
 
+      - name: Diagnose removed Android v1 embedding references
+        shell: bash
+        run: |
+          echo "Scanning app Android sources..."
+          grep -RInE 'io\\.flutter\\.app\\.|PluginRegistry\\.Registrar|registerWith\\(Registrar' android packages 2>/dev/null || true
+          echo "Scanning resolved Android plugin sources..."
+          if [ -d "$PUB_CACHE/hosted/pub.dev" ]; then
+            grep -RInE 'io\\.flutter\\.app\\.|PluginRegistry\\.Registrar|registerWith\\(Registrar' "$PUB_CACHE/hosted/pub.dev" --include='*.java' --include='*.kt' 2>/dev/null | head -200 || true
+          fi
+          echo "Android embedding declarations:"
+          grep -RIn 'flutterEmbedding\|io.flutter.app.Flutter' android/app/src/main 2>/dev/null || true
+
       - name: Build debug APK
-        run: flutter build apk --debug --no-pub
+        run: flutter build apk --debug --no-pub --verbose
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
