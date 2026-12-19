@@ -7810,7 +7810,7 @@ class _MemberTile extends StatelessWidget {
             image: customBanner.isEmpty && profileBackground == null
                 ? null
                 : DecorationImage(
-                    image: customBanner.isNotEmpty ? roohSmallNetImage('${client!.httpBase}$customBanner', size: 720, headers: client!.privateMediaHeaders) : AssetImage(profileBackground!),
+                    image: customBanner.isNotEmpty ? roohSmallNetImage('${client.httpBase}$customBanner', size: 720, headers: client.privateMediaHeaders) : AssetImage(profileBackground!),
                     fit: BoxFit.cover,
                     colorFilter: roomCardBackgroundFilter(member.bgStrength),
                   ),
@@ -8203,7 +8203,7 @@ class _MemberTile extends StatelessWidget {
                 : DecorationImage(
                     image: customBanner.isNotEmpty
                         ? roohSmallNetImage(
-                            '${client!.httpBase}$customBanner',
+                            '${client.httpBase}$customBanner',
                             size: 720,
                           )
                         : AssetImage(profileBackground!),
