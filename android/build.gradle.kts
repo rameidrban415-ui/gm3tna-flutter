@@ -14,17 +14,18 @@ subprojects {
 }
 
 subprojects {
-    // Apply compileSdk as soon as each Android plugin is applied. This avoids
-    // registering afterEvaluate callbacks after evaluationDependsOn has run.
+    // AGP 9 uses the public Android Components DSL. Configure library
+    // modules before their AAR metadata tasks are created.
     plugins.withId("com.android.library") {
-        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
-            ?.compileSdkVersion(36)
+        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+            compileSdk = 36
+        }
     }
     plugins.withId("com.android.application") {
-        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
-            ?.compileSdkVersion(36)
+        extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
+            compileSdk = 36
+        }
     }
-    project.evaluationDependsOn(":app")
 }
 
 tasks.register<Delete>("clean") {
