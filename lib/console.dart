@@ -364,6 +364,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   bool _isSupport = false;
   bool _isAppOwner = false;
   Map<String, bool> _supportPermissions = const {};
+  String _supportType = 'support';
   List<Map<String, dynamic>> _roomLog = [];
   List<Map<String, dynamic>> _programLog = [];
   String _programLogQuery = '';
@@ -552,6 +553,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         _roomOwner = m['scopeRoomId'] != null;
         _isSupport = m['isSupport'] == true;
         _isAppOwner = m['isAppOwner'] == true;
+        _supportType = m['supportType'] == 'owner' ? 'owner' : 'support';
         _supportPermissions = normalizeSupportPermissions(
           m['supportPermissions'],
           defaultValue: m['supportPermissions'] is! Map,
@@ -887,6 +889,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       _isSupport = false;
       _isAppOwner = false;
       _supportPermissions = const {};
+      _supportType = 'support';
       _roomLog = [];
       _programLog = [];
       _serverBans = [];
@@ -1469,7 +1472,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         : _rootsView();
     final roleLabel = _roomOwner
         ? 'صاحب الغرفة'
-        : (_isAppOwner ? 'صاحب البرنامج' : 'الدعم الفني');
+        : (_isAppOwner
+            ? 'صاحب البرنامج'
+            : (_supportType == 'owner' ? 'Owner مفوّض' : 'الدعم الفني'));
     final panelNumber = _myPanelId?.toString() ??
         (_isAppOwner ? '0' : (_isSupport ? '1' : '—'));
     final shownName = displayName.isNotEmpty
