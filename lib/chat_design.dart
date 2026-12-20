@@ -151,6 +151,18 @@ const List<RoomSmileyGroup> roomSmileyGroups = <RoomSmileyGroup>[
 const int roomSmileyFirst = 193;
 const int roomSmileyLast = 380;
 
+RoomSmileyGroup? roomSmileyGroupOf(int code) {
+  for (final group in roomSmileyGroups) {
+    if (group.contains(code)) return group;
+  }
+  return null;
+}
+
+/// Accept built-in smileys and only the available classic smileys.
+bool isRoomEmojiCode(int code) =>
+    (code >= 1 && code <= roomEmojiCount) || roomSmileyGroupOf(code) != null;
+
+
 /// آخر رمز سمايل معروف (سمايلات البرنامج 1…192 + كلاسيك 193…380).
 const int roomEmojiLastCode = roomSmileyLast;
 
