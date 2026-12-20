@@ -17,13 +17,22 @@ void main() {
     }
     expect(roomSmileyGroups.last.last, roomEmojiLastCode);
     final total = roomSmileyGroups.fold<int>(0, (sum, g) => sum + g.count);
-    expect(total, 188);
+    expect(total, 175);
     // أيقونات التبويبات بعد تبويبات البرنامج الخمسة.
     expect(roomSmileyGroups.map((g) => g.tab), [6, 7, 8, 9, 10]);
+    expect(
+      roomSmileyGroups.fold<int>(0, (sum, group) => sum + group.codes.length),
+      175,
+    );
+    for (final code in <int>{
+      312, 313, 314, 315, 316, 321, 322, 325, 327, 337, 338, 339, 340,
+    }) {
+      expect(isRoomEmojiCode(code), isFalse, reason: 'removed smiley $code');
+    }
   });
 
   test('every classic smiley has its animated file and a still image', () {
-    for (var code = roomSmileyFirst; code <= roomSmileyLast; code++) {
+    for (final code in roomSmileyGroups.expand((group) => group.codes)) {
       expect(File(roomSmileyAsset(code)).existsSync(), isTrue, reason: '$code');
       expect(
         File(roomSmileyThumbAsset(code)).existsSync(),
@@ -58,6 +67,7 @@ void main() {
   test('classic codes are whole tokens like the old ones', () {
     expect(isRoomEmojiCode(193), isTrue);
     expect(isRoomEmojiCode(380), isTrue);
+    expect(isRoomEmojiCode(312), isFalse);
     expect(isRoomEmojiCode(381), isFalse);
     final ranges = roomEmojiCodeRanges('هلا :12. و:250. و:999.');
     expect(ranges.length, 2);
