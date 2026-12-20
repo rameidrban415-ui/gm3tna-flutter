@@ -11,6 +11,7 @@ import 'console.dart' show ConsoleApi;
 import 'glow_color_picker.dart';
 import 'main.dart' show rankColorFor;
 import 'voice_client.dart' show parseSupportNameColor;
+import 'support_permissions.dart';
 import 'member_status.dart';
 import 'registered_profile.dart';
 import 'rooh_text.dart';
@@ -1140,6 +1141,10 @@ class _SupportTeamViewState extends State<SupportTeamView> {
     var pickedStrength =
         (member?['nameGlowStrength'] as num?)?.toInt().clamp(0, 10).toInt() ??
         5;
+    final permissions = normalizeSupportPermissions(
+      member?['permissions'],
+      defaultValue: member != null && member['permissions'] is! Map,
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -1147,7 +1152,8 @@ class _SupportTeamViewState extends State<SupportTeamView> {
         child: AlertDialog(
           title: Text(member == null ? 'إضافة دعم فني' : 'تعديل ${member['user']}'),
           content: SingleChildScrollView(
-            child: Column(
+            child: StatefulBuilder(
+              builder: (ctx, setDialogState) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
@@ -1184,8 +1190,31 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                   onGlowStrengthChanged: (v) => pickedStrength = v,
                 ),
               ),
+              const SizedBox(height: 8),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                initiallyExpanded: member == null,
+                title: const Text(
+                  'صلاحيات حساب الدعم الفني',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+                children: [
+                  for (final option in supportPermissionOptions)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(option.label, style: const TextStyle(fontSize: 12.5)),
+                      value: permissions[option.key] == true,
+                      onChanged: (value) => setDialogState(
+                        () => permissions[option.key] = value == true,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
+            ),
           ),
           actions: [
             TextButton(
@@ -1209,6 +1238,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
       'nameColor': finalColor == null ? '' : GlowColorPicker.hex(finalColor),
       'nameGlow': pickedGlow == null ? '' : GlowColorPicker.hex(pickedGlow!),
       'nameGlowStrength': pickedStrength,
+      'permissions': permissions,
     });
     if (!mounted) return;
     if (r['ok'] == true) {
