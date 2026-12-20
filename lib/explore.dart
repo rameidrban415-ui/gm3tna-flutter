@@ -1736,7 +1736,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
                     textDirection: TextDirection.ltr,
                     children: [
                       Text(
-                        'جمعتنا',
+                        'جمعتنا الصوتي',
                         style: TextStyle(fontSize: 12, color: Color(0xFF222222)),
                       ),
                       Text(
@@ -1790,7 +1790,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
               ),
               const SizedBox(width: 8),
               const Text(
-                'جمعتنا',
+                'جمعتنا الصوتي',
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
                   fontSize: 25,
@@ -3256,7 +3256,7 @@ class _WevoHeader extends StatelessWidget {
         padding: EdgeInsets.only(top: topPadding + 7, bottom: 7),
         child: const Center(
           child: Text(
-            'جمعتنا',
+            'جمعتنا الصوتي',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
