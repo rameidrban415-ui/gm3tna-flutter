@@ -363,6 +363,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   bool _isAppOwner = false;
   List<Map<String, dynamic>> _roomLog = [];
   List<Map<String, dynamic>> _programLog = [];
+  String _programLogQuery = '';
   List<Map<String, dynamic>> _serverBans = [];
   List<Map<String, dynamic>> _roomBans = [];
   List<Map<String, dynamic>> _roomMembers = [];
@@ -3875,9 +3876,33 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   }
 
   Widget _programLogView() {
+    final query = _programLogQuery.trim().toLowerCase();
+    final filtered = _programLog.where((entry) {
+      if (query.isEmpty) return true;
+      return [
+        entry['name'],
+        entry['ip'],
+        entry['deviceId'],
+      ].any((value) => (value ?? '').toString().toLowerCase().contains(query));
+    }).toList();
+
     return _logList(
-      _programLog,
-      empty: 'ماكو دخول أو خروج مسجل بعد',
+      filtered,
+      empty: query.isEmpty
+          ? 'ماكو دخول أو خروج مسجل بعد'
+          : 'ما لقينا سجلات تطابق البحث',
+      header: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          onChanged: (value) => setState(() => _programLogQuery = value),
+          decoration: const InputDecoration(
+            hintText: 'ابحث بالاسم أو IP أو ID',
+            prefixIcon: Icon(Icons.search_rounded),
+            border: OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+      ),
       onBan: (entry) => _banFromProgramLog(entry),
       bannedIds: _serverBans
           .map((e) => (e['deviceId'] ?? '').toString())
@@ -3951,6 +3976,16 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                         room,
                         style: const TextStyle(fontSize: 13, color: _kMute),
                       ),
+                    if ((entry['ip'] ?? '').toString().isNotEmpty)
+                      Text(
+                        'IP: ${entry['ip']}',
+                        style: const TextStyle(fontSize: 12, color: _kMute),
+                      ),
+                    if (device.isNotEmpty)
+                      Text(
+                        'ID: $device',
+                        style: const TextStyle(fontSize: 12, color: _kMute),
+                      ),
                     if ((entry['reason'] ?? '').toString().isNotEmpty)
                       Text(
                         'السبب: ${entry['reason']}',
@@ -3966,6 +4001,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                       style: const TextStyle(fontSize: 13, color: _kMute),
                     ),
                     if (onBan != null &&
+                        entry['protectedTarget'] != true &&
                         device.isNotEmpty &&
                         !bannedIds.contains(device))
                       Align(
