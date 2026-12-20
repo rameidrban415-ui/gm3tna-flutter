@@ -78,7 +78,7 @@ bool get kAutoTestNow {
 }
 
 const String _kServerOverride = String.fromEnvironment('ROOH_SERVER');
-const String _kDefaultServerUrl = 'wss://api.roohvoice.xyz/ws';
+const String _kDefaultServerUrl = 'wss://gm3tnachat.devs.surf/ws';
 
 String get kHttpBase {
   try {
