@@ -20,6 +20,7 @@ import 'registered_profile.dart';
 import 'support_tools.dart';
 import 'rooh_text.dart';
 import 'i18n.dart';
+import 'program_log_filter.dart';
 
 /* ═══════════════════════════════════════════════════════════════
  * لوحة التحكم — داخل البرنامج
@@ -3876,15 +3877,8 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   }
 
   Widget _programLogView() {
-    final query = _programLogQuery.trim().toLowerCase();
-    final filtered = _programLog.where((entry) {
-      if (query.isEmpty) return true;
-      return [
-        entry['name'],
-        entry['ip'],
-        entry['deviceId'],
-      ].any((value) => (value ?? '').toString().toLowerCase().contains(query));
-    }).toList();
+    final query = _programLogQuery.trim();
+    final filtered = filterProgramLogEntries(_programLog, query);
 
     return _logList(
       filtered,
