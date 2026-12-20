@@ -447,7 +447,7 @@ class RoohApp extends StatelessWidget {
       builder: (context, lang, _) => ValueListenableBuilder<RoomTheme>(
       valueListenable: roomAppearance,
       builder: (context, palette, _) => MaterialApp(
-        title: 'ملتقانا الصوتي',
+        title: 'جمعتنا',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -1873,7 +1873,7 @@ class _HomePageState extends State<HomePage>
                           ),
                           const SizedBox(width: 6),
                           const Text(
-                            'ملتقانا الصوتي',
+                            'جمعتنا',
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
                               fontSize: 13.5,
@@ -1913,7 +1913,7 @@ class _HomePageState extends State<HomePage>
               ),
               const SizedBox(height: 16),
               const Text(
-                'ملتقانا الصوتي',
+                'جمعتنا',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w900,
