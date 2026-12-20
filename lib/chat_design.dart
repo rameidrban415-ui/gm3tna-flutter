@@ -141,10 +141,7 @@ const int roomEmojiLastCode = roomSmileyLast;
 
 /// نوع ملف كل سمايل متحرك بالترتيب من 193: g=gif، w=webp، p=png.
 const String _roomSmileyKinds =
-    'ggggggggwwwggggwwggwggwgwwgggggggggwwwwwwwwwwwwwwwwwwwwwwwww'
-    'wwwwwwwwwwwwwwwwwwwwggggggggggggggggggggggggggggggggwggggggp'
-    'ppppggwgppggpgpggwggggggppppgwggggggwwwwwwwwwwwwwwwwwwwwwwww'
-    'wwwwwwwg';
+    'ggggggggwwwggggwwggwggwgwwgggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwggggggggggggggggggggggggggggggggwggggggpppppggwgppggpgpggwggggggppppgwggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwg';
 
 bool isRoomEmojiCode(int code) => code >= 1 && code <= roomEmojiLastCode;
 
