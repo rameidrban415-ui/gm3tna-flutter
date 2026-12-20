@@ -1132,6 +1132,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
   Future<void> _editMember([Map<String, dynamic>? member]) async {
     final user = TextEditingController(text: (member?['user'] ?? '').toString());
     final pass = TextEditingController();
+    var supportType = member?['supportType'] == 'owner' ? 'owner' : 'support';
     // لون اسمه بالغرف (متوهج) — null = الذهبي الافتراضي.
     final savedColor = parseSupportNameColor(member?['nameColor']);
     Color? pickedColor = savedColor == null ? null : Color(savedColor);
@@ -1167,6 +1168,21 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                 decoration: _input(
                   member == null ? 'الرمز' : 'رمز جديد (اختياري)',
                 ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: supportType,
+                isExpanded: true,
+                decoration: _input('نوع الحساب'),
+                items: const [
+                  DropdownMenuItem(value: 'support', child: Text('دعم فني')),
+                  DropdownMenuItem(value: 'owner', child: Text('Owner مفوّض')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => supportType = value);
+                  }
+                },
               ),
               const SizedBox(height: 14),
               const Align(
@@ -1234,6 +1250,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
     final finalColor = pickedColor;
     final r = await widget.api.post('/support-team/save', {
       'user': user.text.trim(),
+      'supportType': supportType,
       if (pass.text.isNotEmpty) 'pass': pass.text,
       'nameColor': finalColor == null ? '' : GlowColorPicker.hex(finalColor),
       'nameGlow': pickedGlow == null ? '' : GlowColorPicker.hex(pickedGlow!),
@@ -1368,6 +1385,20 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                                       fontSize: 16,
                                       color: Color(0xFF222222),
                                     ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: m['supportType'] == 'owner'
+                                        ? const Color(0xFFFFF1C7)
+                                        : const Color(0xFFEAF2FF),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Text(
+                                    m['supportType'] == 'owner' ? 'OWNER' : 'SUPPORT',
+                                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
