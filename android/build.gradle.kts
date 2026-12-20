@@ -14,18 +14,13 @@ subprojects {
 }
 
 subprojects {
-    // AGP 9 uses the public Android Components DSL. Configure library
-    // modules before their AAR metadata tasks are created.
-    plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-            compileSdk = 36
-        }
+    // Register the SDK override before evaluationDependsOn(":app") forces
+    // subprojects to be evaluated. Otherwise the file_picker AAR stays on 34.
+    afterEvaluate {
+        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
+            ?.compileSdkVersion(36)
     }
-    plugins.withId("com.android.application") {
-        extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
-            compileSdk = 36
-        }
-    }
+    project.evaluationDependsOn(":app")
 }
 
 tasks.register<Delete>("clean") {
