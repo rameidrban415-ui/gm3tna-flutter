@@ -8721,7 +8721,6 @@ class _RegisteredProfileEditorPage extends StatefulWidget {
 
 class _RegisteredProfileEditorPageState
     extends State<_RegisteredProfileEditorPage> {
-  final ImagePicker _imagePicker = ImagePicker();
   late String _avatar;
   late int _background;
   late int _bgStrength;
