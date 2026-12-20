@@ -12,8 +12,8 @@ if (keystoreFile.exists()) {
 }
 
 android {
+    // Keep the Android namespace unchanged for existing Kotlin/Java source references.
     namespace = "com.rooh.rooh_voice"
-    // Required by flutter_plugin_android_lifecycle AAR metadata.
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
@@ -24,7 +24,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.rooh.rooh_voice"
+        // Separate install identity so Android treats this as a clean GM3TNA install.
+        applicationId = "com.gm3tna.voice"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
