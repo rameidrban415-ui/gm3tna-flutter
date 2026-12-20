@@ -363,7 +363,6 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   bool _roomOwner = false;
   bool _isSupport = false;
   bool _isAppOwner = false;
-      _supportPermissions = const {};
   Map<String, bool> _supportPermissions = const {};
   List<Map<String, dynamic>> _roomLog = [];
   List<Map<String, dynamic>> _programLog = [];
@@ -887,6 +886,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       _roomOwner = false;
       _isSupport = false;
       _isAppOwner = false;
+      _supportPermissions = const {};
       _roomLog = [];
       _programLog = [];
       _serverBans = [];
