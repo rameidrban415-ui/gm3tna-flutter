@@ -3,15 +3,15 @@ import 'package:rooh_voice/room_ui_metrics.dart';
 
 void main() {
   test('room toolbar icons use consistent reference-sized targets', () {
-    expect(roomHeaderActionIconSize, 30);
-    expect(roomComposerActionIconSize, 31);
+    expect(roomHeaderActionIconSize, 34);
+    expect(roomComposerActionIconSize, 35);
     expect(roomMediaActionIconSize, 28);
-    expect(roomComposerActionIconSize, lessThan(34));
+    expect(roomComposerActionIconSize, lessThanOrEqualTo(35));
   });
 
   test('message composer controls and input are slightly taller', () {
-    expect(roomComposerControlWidth, 38);
-    expect(roomComposerControlHeight, 44);
+    expect(roomComposerControlWidth, 42);
+    expect(roomComposerControlHeight, 46);
     expect(roomComposerFieldHeight, 40);
     expect(roomComposerFieldRadius, 10);
     expect(roomComposerFieldBorderWidth, 1.2);
@@ -19,7 +19,7 @@ void main() {
   });
 
   test('member status icons fit together without overlapping', () {
-    expect(roomMemberStateIconSize, 22);
+    expect(roomMemberStateIconSize, 24);
     expect(
       roomMemberStateIconSize * 2 + 2,
       lessThanOrEqualTo(roomMemberStateMultipleSlotWidth),

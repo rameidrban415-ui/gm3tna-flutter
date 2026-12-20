@@ -20,6 +20,8 @@ import 'registered_profile.dart';
 import 'support_tools.dart';
 import 'rooh_text.dart';
 import 'i18n.dart';
+import 'program_log_filter.dart';
+import 'support_permissions.dart';
 
 /* ═══════════════════════════════════════════════════════════════
  * لوحة التحكم — داخل البرنامج
@@ -361,8 +363,11 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   bool _roomOwner = false;
   bool _isSupport = false;
   bool _isAppOwner = false;
+  Map<String, bool> _supportPermissions = const {};
+  String _supportType = 'support';
   List<Map<String, dynamic>> _roomLog = [];
   List<Map<String, dynamic>> _programLog = [];
+  String _programLogQuery = '';
   List<Map<String, dynamic>> _serverBans = [];
   List<Map<String, dynamic>> _roomBans = [];
   List<Map<String, dynamic>> _roomMembers = [];
@@ -385,6 +390,33 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   String _panelLoginAlias = '';
   String _panelDisplayName = '';
   String? _panelLoadError;
+
+  bool _canSupport(String permission) =>
+      !_isSupport || _isAppOwner || _supportPermissions[permission] == true;
+
+  int _firstAvailableSupportTab() {
+    if (!_isSupport || _isAppOwner) return 0;
+    const candidates = <(String, int)>[
+      ('viewRooms', 0),
+      ('manageAccounts', 1),
+      ('viewServerBans', 2),
+      ('viewLogs', 3),
+      ('manageProfiles', 4),
+      ('announcements', 5),
+      ('clearLogs', 6),
+      ('viewReports', 7),
+      ('manageRoots', 8),
+      ('moderation', 9),
+      ('manageSupportTeam', 10),
+      ('globalStops', 11),
+      ('siteSettings', 12),
+      ('manageSlots', 13),
+    ];
+    for (final candidate in candidates) {
+      if (_supportPermissions[candidate.$1] == true) return candidate.$2;
+    }
+    return 99;
+  }
 
   Future<void> _probeServerBuild() async {
     try {
@@ -521,13 +553,18 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         _roomOwner = m['scopeRoomId'] != null;
         _isSupport = m['isSupport'] == true;
         _isAppOwner = m['isAppOwner'] == true;
+        _supportType = m['supportType'] == 'owner' ? 'owner' : 'support';
+        _supportPermissions = normalizeSupportPermissions(
+          m['supportPermissions'],
+          defaultValue: m['supportPermissions'] is! Map,
+        );
         _myPanelId = (m['panelId'] as num?)?.toInt();
         _serverBuild = (m['serverBuild'] as num?)?.toInt() ?? 0;
         _panelLoginAlias = (m['loginAlias'] ?? u).toString();
         _panelDisplayName = (m['displayName'] ?? m['user'] ?? u).toString();
         _panelLoadError = null;
         _ownedRooms = ownedRooms;
-        _tab = 0;
+        _tab = _firstAvailableSupportTab();
       });
       // سيرفر جديد بس الرد ما بي رقم البناء (دخول الدعم/صاحب البرنامج
       // بالنسخ السابقة): ناخذه من /health بدل ما نطلع «السيرفر قديم» غلط.
@@ -605,18 +642,27 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         }
       }
 
-      final roomsF = hard('/rooms');
-      final accsF = hard('/accounts');
+      final roomsF = _canSupport('viewRooms') ? hard('/rooms') : empty;
+      final accsF = _canSupport('manageAccounts') ? hard('/accounts') : empty;
       final roomLogsF = owner ? soft('/room-log') : empty;
       final roomBansF = owner ? soft('/room-bans') : empty;
       final roomMembersF = owner ? soft('/room-members') : empty;
-      final registeredF = (owner && _myPanelId != null) || support
+      final registeredF = (owner && _myPanelId != null) ||
+              (support && _canSupport('manageProfiles'))
           ? soft('/registered-names')
           : empty;
-      final programLogsF = support ? soft('/program-log') : empty;
-      final serverBansF = support ? soft('/server-bans') : empty;
-      final reportsF = support ? soft('/reports') : empty;
-      final rootsF = support ? soft('/roots') : empty;
+      final programLogsF = support && _canSupport('viewLogs')
+          ? soft('/program-log')
+          : empty;
+      final serverBansF = support && _canSupport('viewServerBans')
+          ? soft('/server-bans')
+          : empty;
+      final reportsF = support && _canSupport('viewReports')
+          ? soft('/reports')
+          : empty;
+      final rootsF = support && _canSupport('manageRoots')
+          ? soft('/roots')
+          : empty;
       final countriesF = loadCountries();
 
       final rooms = await roomsF;
@@ -842,6 +888,8 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       _roomOwner = false;
       _isSupport = false;
       _isAppOwner = false;
+      _supportPermissions = const {};
+      _supportType = 'support';
       _roomLog = [];
       _programLog = [];
       _serverBans = [];
@@ -1385,7 +1433,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   Widget _panelView() {
     final displayName = _panelDisplayName.trim();
     final loginAlias = _panelLoginAlias.trim();
-    final child = _tab == 0
+    final child = _tab == 99
+        ? _empty('لا توجد صلاحيات مفعّلة لهذا الحساب')
+        : _tab == 0
         ? _roomsView()
         : _tab == 1
         ? _accountsView()
@@ -1422,7 +1472,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         : _rootsView();
     final roleLabel = _roomOwner
         ? 'صاحب الغرفة'
-        : (_isAppOwner ? 'صاحب البرنامج' : 'الدعم الفني');
+        : (_isAppOwner
+            ? 'صاحب البرنامج'
+            : (_supportType == 'owner' ? 'Owner مفوّض' : 'الدعم الفني'));
     final panelNumber = _myPanelId?.toString() ??
         (_isAppOwner ? '0' : (_isSupport ? '1' : '—'));
     final shownName = displayName.isNotEmpty
@@ -1558,22 +1610,29 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
               LayoutBuilder(
                 builder: (context, box) {
                   final tabs = <Widget>[
-                    _tabBtn(0, _roomOwner ? 'غرفتي' : 'الغرف', _rooms.length),
-                    if (!_roomOwner && _isSupport)
+                    if (_roomOwner || _canSupport('viewRooms'))
+                      _tabBtn(0, _roomOwner ? 'غرفتي' : 'الغرف', _rooms.length),
+                    if (!_roomOwner && _isSupport && _canSupport('viewReports'))
                       _tabBtn(7, 'التبليغات', _reports.length),
-                    _tabBtn(
-                      1,
-                      _roomOwner ? 'حسابات رومي' : 'لوحات الروم',
-                      _accounts.length,
-                    ),
-                    if (!_roomOwner && _isSupport)
+                    if (_roomOwner || _canSupport('manageAccounts'))
+                      _tabBtn(
+                        1,
+                        _roomOwner ? 'حسابات رومي' : 'لوحات الروم',
+                        _accounts.length,
+                      ),
+                    if (!_roomOwner && _isSupport && _canSupport('manageRoots'))
                       _tabBtn(8, 'الروتات', _roots.length),
                     if (!_roomOwner && _isSupport) ...[
-                      _tabBtn(13, 'طلبات اللوحات', _slots.where((s) => s['state'] == 'pending').length),
-                      _tabBtn(9, 'الأسماء الوهمية', -1),
-                      _tabBtn(10, 'فريق الدعم', -1),
-                      _tabBtn(11, 'ايقافات البرنامج', -1),
-                      _tabBtn(12, 'الدول', -1),
+                      if (_canSupport('manageSlots'))
+                        _tabBtn(13, 'طلبات اللوحات', _slots.where((s) => s['state'] == 'pending').length),
+                      if (_canSupport('moderation'))
+                        _tabBtn(9, 'الأسماء الوهمية', -1),
+                      if (_canSupport('manageSupportTeam'))
+                        _tabBtn(10, 'فريق الدعم', -1),
+                      if (_canSupport('globalStops'))
+                        _tabBtn(11, 'ايقافات البرنامج', -1),
+                      if (_canSupport('siteSettings'))
+                        _tabBtn(12, 'الدول', -1),
                     ],
                     if (_roomOwner && _myPanelId != null)
                       _tabBtn(5, 'ملفات لوحتي', _registeredNames.length),
@@ -1582,11 +1641,16 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                     if (_roomOwner)
                       _tabBtn(4, 'محظورو الغرفة', _roomBans.length)
                     else if (_isSupport) ...[
-                      _tabBtn(2, 'حظر السيرفر', _serverBans.length),
-                      _tabBtn(3, 'سجل البرنامج', _programLog.length),
-                      _tabBtn(4, 'الأسماء المسجلة', _registeredNames.length),
-                      _tabBtn(5, 'رسائل السيرفر', 0),
-                      _tabBtn(6, 'إدارة السجلات', 0),
+                      if (_canSupport('viewServerBans'))
+                        _tabBtn(2, 'حظر السيرفر', _serverBans.length),
+                      if (_canSupport('viewLogs'))
+                        _tabBtn(3, 'سجل البرنامج', _programLog.length),
+                      if (_canSupport('manageProfiles'))
+                        _tabBtn(4, 'الأسماء المسجلة', _registeredNames.length),
+                      if (_canSupport('announcements'))
+                        _tabBtn(5, 'رسائل السيرفر', 0),
+                      if (_canSupport('clearLogs'))
+                        _tabBtn(6, 'إدارة السجلات', 0),
                     ],
                   ];
                   const gap = 8.0;
@@ -3875,9 +3939,26 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   }
 
   Widget _programLogView() {
+    final query = _programLogQuery.trim();
+    final filtered = filterProgramLogEntries(_programLog, query);
+
     return _logList(
-      _programLog,
-      empty: 'ماكو دخول أو خروج مسجل بعد',
+      filtered,
+      empty: query.isEmpty
+          ? 'ماكو دخول أو خروج مسجل بعد'
+          : 'ما لقينا سجلات تطابق البحث',
+      header: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          onChanged: (value) => setState(() => _programLogQuery = value),
+          decoration: const InputDecoration(
+            hintText: 'ابحث بالاسم أو IP أو ID',
+            prefixIcon: Icon(Icons.search_rounded),
+            border: OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+      ),
       onBan: (entry) => _banFromProgramLog(entry),
       bannedIds: _serverBans
           .map((e) => (e['deviceId'] ?? '').toString())
@@ -3951,6 +4032,16 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                         room,
                         style: const TextStyle(fontSize: 13, color: _kMute),
                       ),
+                    if ((entry['ip'] ?? '').toString().isNotEmpty)
+                      Text(
+                        'IP: ${entry['ip']}',
+                        style: const TextStyle(fontSize: 12, color: _kMute),
+                      ),
+                    if (device.isNotEmpty)
+                      Text(
+                        'ID: $device',
+                        style: const TextStyle(fontSize: 12, color: _kMute),
+                      ),
                     if ((entry['reason'] ?? '').toString().isNotEmpty)
                       Text(
                         'السبب: ${entry['reason']}',
@@ -3966,6 +4057,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                       style: const TextStyle(fontSize: 13, color: _kMute),
                     ),
                     if (onBan != null &&
+                        entry['protectedTarget'] != true &&
                         device.isNotEmpty &&
                         !bannedIds.contains(device))
                       Align(

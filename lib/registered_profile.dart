@@ -1,7 +1,7 @@
 const String registeredProfileRoyal = 'royal';
 const String registeredProfileProtected = 'protected';
 const int registeredBackgroundCount = 100;
-const int registeredProfileImageMaxBytes = 768 * 1024;
+const int registeredProfileImageMaxBytes = 2 * 1024 * 1024;
 const List<String> registeredSocialStatuses = <String>[
   'غير محدد',
   'أعزب',
@@ -22,12 +22,12 @@ String normalizeRegisteredProfileDisplayText(Object? value) {
 
 String normalizeRegisteredProfileImagePath(Object? value) {
   final image = value?.toString().trim() ?? '';
-  return RegExp(r'^/registered-profile-images/[a-f0-9]{32}\.jpg$')
-          .hasMatch(image)
+  return RegExp(
+    r'^/registered-profile-images/[a-f0-9]{32}\.(?:jpg|gif|png|webp)$',
+  ).hasMatch(image)
       ? image
       : '';
 }
-
 String registeredProfileImageUrl(Object? value, String serverBase) {
   final path = normalizeRegisteredProfileImagePath(value);
   final base = Uri.tryParse(serverBase.trim());

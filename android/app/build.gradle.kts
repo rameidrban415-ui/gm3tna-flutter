@@ -15,7 +15,8 @@ if (keystoreFile.exists()) {
 
 android {
     namespace = "com.rooh.rooh_voice"
-    compileSdk = flutter.compileSdkVersion
+    // file_picker requires Android API 36+ for its AAR metadata.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
 

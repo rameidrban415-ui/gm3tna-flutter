@@ -16,11 +16,11 @@ List<Shadow> nameGlowShadows(Color color, {Color? glow, int strength = 5}) {
   return [
     Shadow(
       color: g.withValues(alpha: (0.6 + 0.04 * s).clamp(0.0, 1.0)),
-      blurRadius: 2.5 * k,
+      blurRadius: 6 * k,
     ),
     Shadow(
       color: g.withValues(alpha: (0.3 + 0.05 * s).clamp(0.0, 1.0)),
-      blurRadius: 9 * k,
+      blurRadius: 14 * k,
     ),
   ];
 }

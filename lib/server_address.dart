@@ -10,20 +10,14 @@ Future<void> loadServerAddress() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     var saved = prefs.getString(_serverAddressKey) ?? '';
-    // v6.59.61: السيرفر انتقل من 207.180.239.64 إلى 77.216.161.242 — العنوان
-    // القديم المحفوظ يتحول تلقائياً.
-    if (saved.contains('207.180.239.64')) {
-      saved = saved.replaceAll('207.180.239.64', '77.216.161.242');
-      await prefs.setString(_serverAddressKey, saved);
-    }
-    // v6.59.64: صار عندنا دومين api.roohvoice.xyz (شهادة https عادية) —
-    // العنوان المحفوظ بالـIP (wss بلا منفذ) يتحول للدومين.
-    final old = Uri.tryParse(normalizeServerAddress(saved));
-    if (old != null &&
-        old.host == '77.216.161.242' &&
-        old.scheme == 'wss' &&
-        !old.hasPort) {
-      saved = 'wss://api.roohvoice.xyz/ws';
+    // Migrate installations that retained the previous RoohVoice endpoint.
+    // GM3TNA's public site and WebSocket service use this host.
+    final normalizedSaved = normalizeServerAddress(saved);
+    final oldHost = Uri.tryParse(normalizedSaved)?.host ?? '';
+    if (oldHost == 'api.roohvoice.xyz' ||
+        oldHost == '77.216.161.242' ||
+        oldHost == '207.180.239.64') {
+      saved = 'wss://gm3tnachat.devs.surf/ws';
       await prefs.setString(_serverAddressKey, saved);
     }
     runtimeServerUrl = normalizeServerAddress(saved);

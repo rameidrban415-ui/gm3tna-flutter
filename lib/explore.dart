@@ -1026,6 +1026,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
     )?
     desktopJoin,
   }) async {
+    final royalEntry = isFeaturedRoom(room);
     var profiles = await _loadProfiles();
     if (!mounted) return null;
 
@@ -1315,6 +1316,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
 
             if (roohDesktop) {
               return _desktopLoginBox(
+                royalEntry: royalEntry,
                 mode: mode,
                 onMode: selectMode,
                 userCtrl: userCtrl,
@@ -1412,9 +1414,15 @@ class _ExploreFlowState extends State<ExploreFlow> {
                         ),
                         const SizedBox(width: kLoginButtonGap),
                         _loginButton(
-                          label: 'دخول',
-                          color: kLoginEnterTextColor,
-                          weight: FontWeight.w400,
+                          label: royalEntry ? 'دخول ملكي' : 'دخول',
+                          color: royalEntry
+                              ? const Color(0xFF241900)
+                              : kLoginEnterTextColor,
+                          backgroundColor: royalEntry
+                              ? const Color(0xFFFFD54F)
+                              : null,
+                          icon: royalEntry ? Icons.workspace_premium_rounded : null,
+                          weight: FontWeight.w800,
                           onTap: () => unawaited(submit()),
                         ),
                       ],
@@ -1563,11 +1571,12 @@ class _ExploreFlowState extends State<ExploreFlow> {
   }
 
   /* ═══ نافذة الدخول بالحاسبة (مثل صور 8 لحد 12) ═══
-   * عنوان «ملتقانا الصوتي - الدخول» و✕ أحمر، الشعار، زائر/عضو/مسجل بدوائر،
+   * عنوان «جمعتنا - الدخول» و✕ أحمر، الشعار، زائر/عضو/مسجل بدوائر،
    * الحقول بعناوينها يسار والأيقونة بمربع يمين (‹ › تبدّلها، والضغط عليها
    * يفتح شبكة الأيقونات داخل النافذة)، «جاهز للاتصال»، وتحت: حفظ وحذف،
    * «شراء اسم» للمسجل، «الغاء» و«الدخول». نفس منطق نافذة الهاتف بالضبط. */
   Widget _desktopLoginBox({
+    bool royalEntry = false,
     required String mode,
     required void Function(String) onMode,
     required TextEditingController userCtrl,
@@ -1705,17 +1714,40 @@ class _ExploreFlowState extends State<ExploreFlow> {
       ),
     );
 
-    Widget bottomButton(String label, VoidCallback onTap, {Color color = const Color(0xFF222222)}) =>
-        InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Text(
+    Widget bottomButton(
+      String label,
+      VoidCallback onTap, {
+      Color color = const Color(0xFF222222),
+      IconData? icon,
+    }) => InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: icon == null
+            ? null
+            : BoxDecoration(
+                color: const Color(0xFFFFD54F),
+                borderRadius: BorderRadius.circular(6),
+              ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: const Color(0xFF8A5A00)),
+              const SizedBox(width: 3),
+            ],
+            Text(
               label,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: icon != null ? const Color(0xFF241900) : color,
+              ),
             ),
-          ),
-        );
+          ],
+        ),
+      ),
+    );
 
     final body = Column(
       mainAxisSize: MainAxisSize.min,
@@ -1736,7 +1768,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
                     textDirection: TextDirection.ltr,
                     children: [
                       Text(
-                        'ملتقانا الصوتي',
+                        'جمعتنا الصوتي',
                         style: TextStyle(fontSize: 12, color: Color(0xFF222222)),
                       ),
                       Text(
@@ -1790,7 +1822,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
               ),
               const SizedBox(width: 8),
               const Text(
-                'ملتقانا الصوتي',
+                'جمعتنا الصوتي',
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
                   fontSize: 25,
@@ -2049,7 +2081,11 @@ class _ExploreFlowState extends State<ExploreFlow> {
               ),
               bottomButton('الغاء', onCancel),
               const SizedBox(width: 6),
-              bottomButton('الدخول', onSubmit),
+              bottomButton(
+                royalEntry ? 'دخول ملكي' : 'الدخول',
+                onSubmit,
+                icon: royalEntry ? Icons.workspace_premium_rounded : null,
+              ),
               const SizedBox(width: 6),
             ],
           ),
@@ -2388,13 +2424,15 @@ class _ExploreFlowState extends State<ExploreFlow> {
     required Color color,
     required FontWeight weight,
     required VoidCallback onTap,
+    Color? backgroundColor,
+    IconData? icon,
   }) {
     return Container(
       width: kLoginButtonWidth,
       height: kLoginButtonHeight,
-      decoration: const BoxDecoration(
-        color: kLoginButtonColor,
-        borderRadius: BorderRadius.all(Radius.circular(kLoginButtonRadius)),
+      decoration: BoxDecoration(
+        color: backgroundColor ?? kLoginButtonColor,
+        borderRadius: const BorderRadius.all(Radius.circular(kLoginButtonRadius)),
         boxShadow: kLoginButtonShadows,
       ),
       child: Material(
@@ -2408,15 +2446,32 @@ class _ExploreFlowState extends State<ExploreFlow> {
             minWidth: 0,
             minHeight: 0,
             maxHeight: double.infinity,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: kLoginButtonFontSize,
-                fontWeight: weight,
-                color: color,
-              ),
-            ),
+            child: icon == null
+                ? Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: kLoginButtonFontSize,
+                      fontWeight: weight,
+                      color: color,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 15, color: color),
+                      const SizedBox(width: 3),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: kLoginButtonFontSize,
+                          fontWeight: weight,
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -3256,7 +3311,7 @@ class _WevoHeader extends StatelessWidget {
         padding: EdgeInsets.only(top: topPadding + 7, bottom: 7),
         child: const Center(
           child: Text(
-            'ملتقانا الصوتي',
+            'جمعتنا الصوتي',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,

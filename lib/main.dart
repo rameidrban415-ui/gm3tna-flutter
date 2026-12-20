@@ -78,7 +78,7 @@ bool get kAutoTestNow {
 }
 
 const String _kServerOverride = String.fromEnvironment('ROOH_SERVER');
-const String _kDefaultServerUrl = 'wss://api.roohvoice.xyz/ws';
+const String _kDefaultServerUrl = 'wss://gm3tnachat.devs.surf/ws';
 
 String get kHttpBase {
   try {
@@ -447,7 +447,7 @@ class RoohApp extends StatelessWidget {
       builder: (context, lang, _) => ValueListenableBuilder<RoomTheme>(
       valueListenable: roomAppearance,
       builder: (context, palette, _) => MaterialApp(
-        title: 'ملتقانا الصوتي',
+        title: 'جمعتنا الصوتي',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -1873,7 +1873,7 @@ class _HomePageState extends State<HomePage>
                           ),
                           const SizedBox(width: 6),
                           const Text(
-                            'ملتقانا الصوتي',
+                            'جمعتنا الصوتي',
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
                               fontSize: 13.5,
@@ -1913,7 +1913,7 @@ class _HomePageState extends State<HomePage>
               ),
               const SizedBox(height: 16),
               const Text(
-                'ملتقانا الصوتي',
+                'جمعتنا الصوتي',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w900,
@@ -8721,7 +8721,6 @@ class _RegisteredProfileEditorPage extends StatefulWidget {
 
 class _RegisteredProfileEditorPageState
     extends State<_RegisteredProfileEditorPage> {
-  final ImagePicker _imagePicker = ImagePicker();
   late String _avatar;
   late int _background;
   late int _bgStrength;
@@ -8974,23 +8973,32 @@ class _RegisteredProfileEditorPageState
     const SizedBox(height: 18),
   ];
 
+  bool _isGifBytes(List<int> bytes) =>
+      bytes.length >= 6 &&
+      (String.fromCharCodes(bytes.take(6)) == 'GIF87a' ||
+          String.fromCharCodes(bytes.take(6)) == 'GIF89a');
+
   Future<void> _pickPhoto() async {
     try {
-      final picked = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1080,
-        maxHeight: 1080,
-        imageQuality: 88,
+      final selection = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+        withData: true,
       );
-      if (picked == null) return;
-      final original = await picked.readAsBytes();
+      if (selection == null) return;
+      final original = selection.files.single.bytes;
+      if (original == null || original.isEmpty) {
+        throw StateError('تعذرت قراءة الصورة');
+      }
       if (!mounted) return;
-      final bytes = await cropProfilePhoto(context, original);
-      if (bytes == null) return;
-      if (!mounted) return;
+      // لا نقص GIF لأن القص يحوله إلى صورة ثابتة ويفقد الحركة.
+      final bytes = _isGifBytes(original)
+          ? original
+          : await cropProfilePhoto(context, original);
+      if (bytes == null || !mounted) return;
       if (bytes.isEmpty || bytes.length > registeredProfileImageMaxBytes) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حجم الصورة أكبر من الحد المسموح')),
+          const SnackBar(content: Text('الحد الأقصى لصورة الملف 2 ميغابايت')),
         );
         return;
       }
@@ -9106,20 +9114,25 @@ class _RegisteredProfileEditorPageState
 
   Future<void> _pickBanner() async {
     try {
-      final picked = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2400,
-        maxHeight: 2400,
-        imageQuality: 90,
+      final selection = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+        withData: true,
       );
-      if (picked == null) return;
-      final original = await picked.readAsBytes();
+      if (selection == null) return;
+      final original = selection.files.single.bytes;
+      if (original == null || original.isEmpty) {
+        throw StateError('تعذرت قراءة الخلفية');
+      }
       if (!mounted) return;
-      final bytes = await cropProfilePhoto(context, original, banner: true);
+      // GIF يبقى كما هو حتى يحافظ على الحركة؛ الصور الثابتة تقبل القص.
+      final bytes = _isGifBytes(original)
+          ? original
+          : await cropProfilePhoto(context, original, banner: true);
       if (bytes == null || !mounted) return;
-      if (bytes.length > 3 * 1024 * 1024) {
+      if (bytes.length > 5 * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('الحد 3 ميغابايت')),
+          const SnackBar(content: Text('الحد الأقصى لخلفية الملف 5 ميغابايت')),
         );
         return;
       }
@@ -9127,7 +9140,7 @@ class _RegisteredProfileEditorPageState
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('تعذر اختيار الصورة')));
+          .showSnackBar(const SnackBar(content: Text('تعذر اختيار الخلفية')));
     }
   }
 

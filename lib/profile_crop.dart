@@ -121,42 +121,74 @@ Future<Uint8List?> cropProfilePhoto(BuildContext context, Uint8List bytes, {bool
     }),
   );
   if (accepted != true) return null;
-  return _render(image, outW, outH, cover * zoom, offset);
+  
+  final isGif = bytes.length >= 6 &&
+      (String.fromCharCodes(bytes.sublist(0, 6)) == 'GIF87a' ||
+       String.fromCharCodes(bytes.sublist(0, 6)) == 'GIF89a');
+  return renderProfilePhotoCropBytes(
+    image, outW, outH, cover * zoom, offset, forceGif: isGif,
+  );
 }
 
-Uint8List _render(img.Image image, int outW, int outH, double scale, Offset offset) {
-  final iw = image.width, ih = image.height;
-  final sw = iw * scale, sh = ih * scale;
-  final left = (outW - sw) / 2 + offset.dx;
-  final top = (outH - sh) / 2 + offset.dy;
-  final covers = left <= 0.5 && top <= 0.5 && left + sw >= outW - 0.5 && top + sh >= outH - 0.5;
-  img.Image canvas;
-  if (covers) {
-    canvas = img.Image(width: outW, height: outH);
-  } else {
-    // الخلفية: نفس الصورة تملي الإطار ومضبّبة.
-    final cw = math.min(iw.toDouble(), ih * outW / outH);
-    final ch = cw * outH / outW;
-    final crop = img.copyCrop(image, x: ((iw - cw) / 2).round(), y: ((ih - ch) / 2).round(),
-      width: math.max(1, cw.round()), height: math.max(1, ch.round()));
-    final small = img.copyResize(crop, width: math.max(1, outW ~/ 10), height: math.max(1, outH ~/ 10),
-      interpolation: img.Interpolation.average);
-    final blurred = img.gaussianBlur(small, radius: 3);
-    canvas = img.copyResize(blurred, width: outW, height: outH, interpolation: img.Interpolation.linear);
+
+/// Crops each frame separately so GIF uploads stay animated after confirmation.
+Uint8List renderProfilePhotoCropBytes(
+  img.Image image,
+  int outW,
+  int outH,
+  double scale,
+  Offset offset, {
+  bool forceGif = false,
+}) {
+  img.Image renderFrame(img.Image source) {
+    final iw = source.width, ih = source.height;
+    final sw = iw * scale, sh = ih * scale;
+    final left = (outW - sw) / 2 + offset.dx;
+    final top = (outH - sh) / 2 + offset.dy;
+    final covers = left <= 0.5 && top <= 0.5 &&
+        left + sw >= outW - 0.5 && top + sh >= outH - 0.5;
+    img.Image canvas;
+    if (covers) {
+      canvas = img.Image(width: outW, height: outH);
+    } else {
+      final cw = math.min(iw.toDouble(), ih * outW / outH);
+      final ch = cw * outH / outW;
+      final crop = img.copyCrop(source,
+        x: ((iw - cw) / 2).round(), y: ((ih - ch) / 2).round(),
+        width: math.max(1, cw.round()), height: math.max(1, ch.round()));
+      final small = img.copyResize(crop,
+        width: math.max(1, outW ~/ 10), height: math.max(1, outH ~/ 10),
+        interpolation: img.Interpolation.average);
+      final blurred = img.gaussianBlur(small, radius: 3);
+      canvas = img.copyResize(blurred, width: outW, height: outH,
+        interpolation: img.Interpolation.linear);
+    }
+    final x0 = math.max(0.0, left), y0 = math.max(0.0, top);
+    final x1 = math.min(outW.toDouble(), left + sw);
+    final y1 = math.min(outH.toDouble(), top + sh);
+    if (x1 - x0 >= 1 && y1 - y0 >= 1) {
+      final sx = ((x0 - left) / scale).floor().clamp(0, iw - 1).toInt();
+      final sy = ((y0 - top) / scale).floor().clamp(0, ih - 1).toInt();
+      final sWidth = ((x1 - left) / scale).ceil().clamp(sx + 1, iw).toInt() - sx;
+      final sHeight = ((y1 - top) / scale).ceil().clamp(sy + 1, ih).toInt() - sy;
+      final part = img.copyCrop(source, x: sx, y: sy, width: sWidth, height: sHeight);
+      final dw = (x1 - x0).round(), dh = (y1 - y0).round();
+      final placed = img.copyResize(part,
+        width: math.max(1, dw), height: math.max(1, dh),
+        interpolation: scale < 1 ? img.Interpolation.average : img.Interpolation.linear);
+      img.compositeImage(canvas, placed, dstX: x0.round(), dstY: y0.round());
+    }
+    return canvas;
   }
-  // الجزء الظاهر بس من الصورة (حتى التقريب ٤× ما يسوي صورة عملاقة).
-  final x0 = math.max(0.0, left), y0 = math.max(0.0, top);
-  final x1 = math.min(outW.toDouble(), left + sw), y1 = math.min(outH.toDouble(), top + sh);
-  if (x1 - x0 >= 1 && y1 - y0 >= 1) {
-    final sx = ((x0 - left) / scale).floor().clamp(0, iw - 1).toInt();
-    final sy = ((y0 - top) / scale).floor().clamp(0, ih - 1).toInt();
-    final sWidth = ((x1 - left) / scale).ceil().clamp(sx + 1, iw).toInt() - sx;
-    final sHeight = ((y1 - top) / scale).ceil().clamp(sy + 1, ih).toInt() - sy;
-    final part = img.copyCrop(image, x: sx, y: sy, width: sWidth, height: sHeight);
-    final dw = (x1 - x0).round(), dh = (y1 - y0).round();
-    final placed = img.copyResize(part, width: math.max(1, dw), height: math.max(1, dh),
-      interpolation: scale < 1 ? img.Interpolation.average : img.Interpolation.linear);
-    img.compositeImage(canvas, placed, dstX: x0.round(), dstY: y0.round());
+
+  if (image.hasAnimation || forceGif) {
+    final encoder = img.GifEncoder(repeat: image.loopCount);
+    for (final frame in image.frames) {
+      encoder.addFrame(renderFrame(frame),
+        duration: math.max(1, (frame.frameDuration / 10).round()));
+    }
+    final encoded = encoder.finish();
+    if (encoded != null && encoded.isNotEmpty) return encoded;
   }
-  return img.encodeJpg(canvas, quality: 88);
+  return img.encodeJpg(renderFrame(image), quality: 88);
 }

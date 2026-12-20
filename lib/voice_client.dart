@@ -4214,6 +4214,12 @@ class VoiceClient extends ChangeNotifier {
 
   /// نوع الصورة من أول بايتاتها (للرفع).
   static String imageMimeOf(List<int> bytes, {String fallback = 'image/jpeg'}) {
+    if (bytes.length >= 6 &&
+        String.fromCharCodes(bytes.take(6)) == 'GIF87a' ||
+        bytes.length >= 6 &&
+        String.fromCharCodes(bytes.take(6)) == 'GIF89a') {
+      return 'image/gif';
+    }
     if (bytes.length > 3 && bytes[0] == 0x89 && bytes[1] == 0x50 &&
         bytes[2] == 0x4E && bytes[3] == 0x47) {
       return 'image/png';

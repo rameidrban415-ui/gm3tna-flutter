@@ -1,4 +1,7 @@
 name: GM3TNA Flutter APK Check
+# Re-run build verification after Android plugin compileSdk alignment.
+# CI trigger refresh: validate the corrected Android plugin configuration.
+# Verify the corrected Gradle evaluation order for plugin compileSdk.
 
 on:
   workflow_dispatch:
