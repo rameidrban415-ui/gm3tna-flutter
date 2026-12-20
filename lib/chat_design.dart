@@ -104,6 +104,7 @@ class RoomSmileyGroup {
     required this.tab,
     required this.columns,
     required this.scale,
+    this.excludedCodes = const <int>{},
   });
 
   /// أول وآخر رمز بالمجموعة.
@@ -118,10 +119,15 @@ class RoomSmileyGroup {
 
   /// حجم السمايل بالرسالة نسبة لحجم السمايل العادي (الملصقات أكبر).
   final double scale;
+  final Set<int> excludedCodes;
 
-  int get count => last - first + 1;
-  bool contains(int code) => code >= first && code <= last;
-  List<int> get codes => List<int>.generate(count, (i) => first + i);
+  int get count => last - first + 1 - excludedCodes.length;
+  bool contains(int code) =>
+      code >= first && code <= last && !excludedCodes.contains(code);
+  List<int> get codes => <int>[
+    for (var code = first; code <= last; code++)
+      if (!excludedCodes.contains(code)) code,
+  ];
 }
 
 /// بنفس ترتيب ملف المستخدم: الوردة (MSN)، QQ، البرتقالية، الملصقات، الكبار.
@@ -129,7 +135,16 @@ const List<RoomSmileyGroup> roomSmileyGroups = <RoomSmileyGroup>[
   RoomSmileyGroup(first: 193, last: 227, tab: 6, columns: 8, scale: 1.0),
   RoomSmileyGroup(first: 228, last: 272, tab: 7, columns: 8, scale: 1.1),
   RoomSmileyGroup(first: 273, last: 308, tab: 8, columns: 8, scale: 1.5),
-  RoomSmileyGroup(first: 309, last: 348, tab: 9, columns: 8, scale: 2.0),
+  RoomSmileyGroup(
+    first: 309,
+    last: 348,
+    tab: 9,
+    columns: 8,
+    scale: 2.0,
+    excludedCodes: <int>{
+      312, 313, 314, 315, 316, 321, 322, 325, 327, 337, 338, 339, 340,
+    },
+  ),
   RoomSmileyGroup(first: 349, last: 380, tab: 10, columns: 6, scale: 1.6),
 ];
 
@@ -139,31 +154,8 @@ const int roomSmileyLast = 380;
 /// آخر رمز سمايل معروف (سمايلات البرنامج 1…192 + كلاسيك 193…380).
 const int roomEmojiLastCode = roomSmileyLast;
 
-/// نوع ملف كل سمايل متحرك بالترتيب من 193: g=gif، w=webp، p=png.
-const String _roomSmileyKinds =
-    'ggggggggwwwggggwwggwggwgwwgggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwggggggggggggggggggggggggggggggggwggggggpppppggwgppggpgpggwggggggppppgwggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwg';
-
-bool isRoomEmojiCode(int code) => code >= 1 && code <= roomEmojiLastCode;
-
-RoomSmileyGroup? roomSmileyGroupOf(int code) {
-  if (code < roomSmileyFirst || code > roomSmileyLast) return null;
-  for (final group in roomSmileyGroups) {
-    if (group.contains(code)) return group;
-  }
-  return null;
-}
-
-/// الملف المتحرك (يظهر بالرسالة).
-String roomSmileyAsset(int code) {
-  final index = (code - roomSmileyFirst).clamp(0, _roomSmileyKinds.length - 1);
-  final kind = _roomSmileyKinds[index];
-  final ext = kind == 'w'
-      ? 'webp'
-      : kind == 'p'
-      ? 'png'
-      : 'gif';
-  return 'assets/smileys/y/s$code.$ext';
-}
+/// ملفات GIF المتحركة للسمايلات المتوفرة.
+String roomSmileyAsset(int code) => 'assets/smileys/y/s$code.gif';
 
 /// الصورة الثابتة (تظهر باللوحة).
 String roomSmileyThumbAsset(int code) => 'assets/smileys/thumb/s$code.png';
