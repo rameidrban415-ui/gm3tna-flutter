@@ -14,12 +14,17 @@ subprojects {
 }
 
 subprojects {
-    project.evaluationDependsOn(":app")
-    afterEvaluate {
-        // Keep Android plugin modules aligned with the app compile SDK.
+    // Apply compileSdk as soon as each Android plugin is applied. This avoids
+    // registering afterEvaluate callbacks after evaluationDependsOn has run.
+    plugins.withId("com.android.library") {
         (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
             ?.compileSdkVersion(36)
     }
+    plugins.withId("com.android.application") {
+        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
+            ?.compileSdkVersion(36)
+    }
+    project.evaluationDependsOn(":app")
 }
 
 tasks.register<Delete>("clean") {
