@@ -1,4 +1,5 @@
 name: GM3TNA Flutter APK Check
+# Re-run build verification after Android plugin compileSdk alignment.
 
 on:
   workflow_dispatch:
