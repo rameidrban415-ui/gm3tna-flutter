@@ -1,7 +1,7 @@
 name: rooh_voice
 description: "روّح الصوتي — غرف صوت ودردشة حسب الدول."
 publish_to: 'none'
-version: 6.59.85+120302
+version: 6.59.86+120303
 
 environment:
   sdk: ^3.13.5
