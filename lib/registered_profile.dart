@@ -22,12 +22,12 @@ String normalizeRegisteredProfileDisplayText(Object? value) {
 
 String normalizeRegisteredProfileImagePath(Object? value) {
   final image = value?.toString().trim() ?? '';
-  return RegExp(r'^/registered-profile-images/[a-f0-9]{32}\.(?:jpg|gif|png|webp)
-          .hasMatch(image)
+  return RegExp(
+    r'^/registered-profile-images/[a-f0-9]{32}\\.(?:jpg|gif|png|webp)$',
+  ).hasMatch(image)
       ? image
       : '';
 }
-
 String registeredProfileImageUrl(Object? value, String serverBase) {
   final path = normalizeRegisteredProfileImagePath(value);
   final base = Uri.tryParse(serverBase.trim());
