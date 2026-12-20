@@ -22,8 +22,7 @@ dependencies:
   image: ^4.2.0
   video_player: ^2.9.0
   video_player_win: ^3.3.1
-  # 10.3.10 uses Flutter's compileSdkVersion; 8.3.7 hard-codes Android 34
-  # and conflicts with flutter_plugin_android_lifecycle (requires API 36).
+  # Use the Android plugin version that follows Flutter's configured compile SDK.
   file_picker: ^10.3.10
   just_audio: ^0.9.42
   just_audio_media_kit: ^2.1.0
@@ -33,10 +32,8 @@ dependencies:
   shared_preferences: ^2.3.2
   cupertino_icons: ^1.0.8
   connectivity_plus: 7.3.1
-  # تسجيل المايك كإطارات PCM خام + تشغيلها — هذا مسار الصوت اللي
-  # يمشي عبر السيرفر، فيشتغل بين أي شبكتين بلا حاجة لسيرفر TURN.
+  # تسجيل صوت المايك وإرسال تدفقه عبر مسار الاتصال الصوتي.
   record: ^7.1.2
-  flutter_pcm_sound: ^3.3.3
   # نداءات HTTP لقوائم الدول والغرف (تشتغل على الجوال والويب).
   http: ^1.2.2
 
