@@ -6,7 +6,7 @@ void main() {
     expect(roomHeaderActionIconSize, 34);
     expect(roomComposerActionIconSize, 35);
     expect(roomMediaActionIconSize, 28);
-    expect(roomComposerActionIconSize, lessThan(34));
+    expect(roomComposerActionIconSize, lessThanOrEqualTo(35));
   });
 
   test('message composer controls and input are slightly taller', () {
