@@ -15,6 +15,11 @@ subprojects {
 
 subprojects {
     project.evaluationDependsOn(":app")
+    afterEvaluate {
+        // Keep Android plugin modules aligned with the app compile SDK.
+        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
+            ?.compileSdkVersion(36)
+    }
 }
 
 tasks.register<Delete>("clean") {
