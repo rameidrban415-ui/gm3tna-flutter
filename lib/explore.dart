@@ -1563,7 +1563,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
   }
 
   /* ═══ نافذة الدخول بالحاسبة (مثل صور 8 لحد 12) ═══
-   * عنوان «ملتقانا الصوتي - الدخول» و✕ أحمر، الشعار، زائر/عضو/مسجل بدوائر،
+   * عنوان «جمعتنا - الدخول» و✕ أحمر، الشعار، زائر/عضو/مسجل بدوائر،
    * الحقول بعناوينها يسار والأيقونة بمربع يمين (‹ › تبدّلها، والضغط عليها
    * يفتح شبكة الأيقونات داخل النافذة)، «جاهز للاتصال»، وتحت: حفظ وحذف،
    * «شراء اسم» للمسجل، «الغاء» و«الدخول». نفس منطق نافذة الهاتف بالضبط. */
@@ -1736,7 +1736,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
                     textDirection: TextDirection.ltr,
                     children: [
                       Text(
-                        'ملتقانا الصوتي',
+                        'جمعتنا',
                         style: TextStyle(fontSize: 12, color: Color(0xFF222222)),
                       ),
                       Text(
@@ -1790,7 +1790,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
               ),
               const SizedBox(width: 8),
               const Text(
-                'ملتقانا الصوتي',
+                'جمعتنا',
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
                   fontSize: 25,
@@ -3256,7 +3256,7 @@ class _WevoHeader extends StatelessWidget {
         padding: EdgeInsets.only(top: topPadding + 7, bottom: 7),
         child: const Center(
           child: Text(
-            'ملتقانا الصوتي',
+            'جمعتنا',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
