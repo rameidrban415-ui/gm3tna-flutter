@@ -14,15 +14,14 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 
-// Keep every Android library plugin aligned with the app's compile SDK.
-// Some Flutter plugins (including the resolved file_picker version) declare
-// an older compileSdk locally; AAR metadata checks then fail even when the app
-// itself targets a newer compileSdk. This override affects compile-time APIs
-// only and does not change targetSdk or runtime permission behavior.
+// Apply after each Android library module has evaluated its own build script.
+// This prevents a plugin-local compileSdk (for example file_picker's 34)
+// from overriding the SDK level required by its AndroidX dependencies.
 subprojects {
     plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-            compileSdk = 36
+        afterEvaluate {
+            extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)
+                ?.compileSdk = 36
         }
     }
 }
