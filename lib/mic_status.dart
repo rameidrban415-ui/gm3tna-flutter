@@ -98,8 +98,8 @@ MicStatusDisplay micStatusDisplay({
   if (mode == 'timed' && queue.isNotEmpty) {
     return MicStatusDisplay(title: 'بانتظار المايك', subtitle: queue.first);
   }
-  // مثل المرجع: «Mic Free» وتحتها «--:--».
-  return const MicStatusDisplay(title: kMicFreeTitle, subtitle: '--:--');
+  // مثل المرجع: «Mic Free» بدون عدّاد عندما لا يوجد متحدث.
+  return const MicStatusDisplay(title: kMicFreeTitle, subtitle: '');
 }
 
 bool hasTimedMicPermission({
