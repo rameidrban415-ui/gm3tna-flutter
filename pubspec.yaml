@@ -32,7 +32,7 @@ dependencies:
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2
   cupertino_icons: ^1.0.8
-  connectivity_plus: ^7.3.2
+  connectivity_plus: 7.3.1
   # تسجيل المايك كإطارات PCM خام + تشغيلها — هذا مسار الصوت اللي
   # يمشي عبر السيرفر، فيشتغل بين أي شبكتين بلا حاجة لسيرفر TURN.
   record: ^7.1.2
