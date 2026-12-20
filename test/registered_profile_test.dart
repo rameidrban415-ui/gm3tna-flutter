@@ -23,10 +23,17 @@ void main() {
       expect(member.status, isEmpty);
     });
 
-    test('only server-issued JPEG paths resolve to profile image URLs', () {
+    test('only server-issued supported image paths resolve to profile image URLs', () {
       const imagePath =
           '/registered-profile-images/0123456789abcdef0123456789abcdef.jpg';
       expect(normalizeRegisteredProfileImagePath(imagePath), imagePath);
+      const gifPath =
+          '/registered-profile-images/abcdef0123456789abcdef0123456789.gif';
+      expect(normalizeRegisteredProfileImagePath(gifPath), gifPath);
+      expect(
+        registeredProfileImageUrl(gifPath, 'https://voice.example'),
+        'https://voice.example$gifPath',
+      );
       expect(
         registeredProfileImageUrl(imagePath, 'https://voice.example:8081'),
         'https://voice.example:8081$imagePath',
@@ -37,7 +44,7 @@ void main() {
         isEmpty,
       );
       expect(registeredProfileImageUrl(imagePath, 'file:///tmp/'), isEmpty);
-      expect(registeredProfileImageMaxBytes, 768 * 1024);
+      expect(registeredProfileImageMaxBytes, 2 * 1024 * 1024);
     });
 
     test(
