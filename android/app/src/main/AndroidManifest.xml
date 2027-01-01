@@ -25,7 +25,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="true"/>
     <application
-        android:label="Gm3tna"
+        android:label="Gm3aTna"
         android:name=".RoohApplication"
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"

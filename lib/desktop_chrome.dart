@@ -19,7 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Text, InputDecoration;
 final bool roohCustomFrame = !kIsWeb && Platform.isWindows;
 
 /// لون إطار نافذة الغرف (وردي مثل الصور).
-const Color kRoohDesktopFrame = Color(0xFFCA6D9C);
+const Color kRoohDesktopFrame = Color(0xFF3A8182);
 
 /// سمك الحافة اللي تكبّر/تصغر منها النافذة (نفس الرقم بـ flutter_window.cpp).
 const double kRoohDesktopBorder = 5;

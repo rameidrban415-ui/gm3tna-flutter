@@ -20,11 +20,11 @@ class RoohKeepAlive {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// نبدأ الخدمة أول ما يدخل الغرفة.
-  static Future<void> start(String text, {String title = 'ملتقانا الصوتي'}) async {
+  static Future<void> start(String text, {String title = 'Gm3aTna'}) async {
     if (!_android) return;
     try {
       await _ch.invokeMethod<void>('start', {
-        'title': title.trim().isEmpty ? 'ملتقانا الصوتي' : title,
+        'title': title.trim().isEmpty ? 'Gm3aTna' : title,
         'text': text,
       });
       _running = true;
@@ -38,12 +38,12 @@ class RoohKeepAlive {
   static Future<void> update(
     String text, {
     bool onMic = false,
-    String title = 'ملتقانا الصوتي',
+    String title = 'Gm3aTna',
   }) async {
     if (!_android || !_running) return;
     try {
       await _ch.invokeMethod<void>('update', {
-        'title': title.trim().isEmpty ? 'ملتقانا الصوتي' : title,
+        'title': title.trim().isEmpty ? 'Gm3aTna' : title,
         'text': text,
         'onMic': onMic,
       });

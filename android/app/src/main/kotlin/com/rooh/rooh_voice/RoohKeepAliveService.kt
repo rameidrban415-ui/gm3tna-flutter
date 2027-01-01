@@ -35,7 +35,7 @@ class RoohKeepAliveService : Service() {
     private var wifiLock: WifiManager.WifiLock? = null
 
     /** آخر نص وصلنا — نحتاجه لما نعيد بناء الإشعار. */
-    private var lastTitle = "ملتقانا الصوتي"
+    private var lastTitle = "Gm3aTna"
     private var lastText = "متصل بالغرفة الصوتية"
     private var onMic = false
     private var projectionActive = false

@@ -6,9 +6,10 @@ import 'package:flutter/services.dart';
 
 import 'build_safe_callback.dart';
 import 'keep_alive.dart';
+import 'gm3tna_brand.dart';
 
-const Color defaultRoomBarColor = Color(0xFFAD72E0);
-const Color defaultProgramColor = Color(0xFFC76BA0);
+const Color defaultRoomBarColor = gm3tnaTeal;
+const Color defaultProgramColor = gm3tnaTeal;
 Color get roohSystemNavigationBarColor =>
     activeRoomTheme.systemNavigationSurfaceColor;
 const Color defaultRoomChatColor = Color(0xFFFFFFFF);

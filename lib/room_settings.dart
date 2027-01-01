@@ -1307,7 +1307,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
 
   /* ═══ لوحة التحكم بالحاسبة (الصور 68، 70، Capture10، Capture14) ═══
    * نافذة 919×431 مثل Lgana: فوك «لوحة التحكم» والتصغير والاغلاق، وتحته
-   * شريط «ملتقانا الصوتي» يمين. يسار القائمة الجانبية (عام، ادارة الاعضاء،
+   * شريط «Gm3aTna» يمين. يسار القائمة الجانبية (عام، ادارة الاعضاء،
    * اعدادات الغرفة، المحظورين، سجل الخروج، تقارير المشرفين — بلا النسخ
    * الاحتياطي) والمختار بين خطين أبيض، ويمين القسم المختار. */
   static const _desktopLabels = <int, String>{
@@ -1361,7 +1361,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 20),
                         child: Text(
-                          'ملتقانا الصوتي',
+                          'Gm3aTna',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -2529,7 +2529,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 0, 3),
             child: Text(
-              'ملتقانا الصوتي',
+              'Gm3aTna',
               textAlign: TextAlign.left,
               textDirection: TextDirection.rtl,
               style: TextStyle(

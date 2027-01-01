@@ -684,7 +684,7 @@ class _DesktopRefMenuTileState<T> extends State<_DesktopRefMenuTile<T>> {
           color: !highlighted
               ? Colors.transparent
               : activeRoomTheme.isRoomActive
-              ? const Color(0xFFE2C6D2)
+              ? const Color(0xFFB1D5D0)
               : const Color(0xFF91C9F7),
           child: Row(
             textDirection: TextDirection.ltr,

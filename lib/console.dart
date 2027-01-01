@@ -1101,7 +1101,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                     ),
                   ),
                   const Text(
-                    'جمعتنا الصوتي · الإدارة',
+                    'Gm3aTna · الإدارة',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

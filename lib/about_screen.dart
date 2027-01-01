@@ -4,11 +4,12 @@ import 'desktop_window.dart'
     show DesktopMovableWindow, DesktopWindowFrame, DesktopWindowTitleBar;
 import 'ref_dialog.dart';
 import 'room_theme.dart';
+import 'gm3tna_brand.dart';
 import 'rooh_text.dart';
 import 'i18n.dart';
 
 /// رقم النسخة اللي يطلع بصفحة «عن البرنامج».
-const String kAppVersionLabel = '6.59.85';
+const String kAppVersionLabel = '6.59.86';
 
 /// صفحة «عن البرنامج» بنفس ترتيب المرجع: شريط بلون البرنامج وسهم رجوع،
 /// الشعار بدائرة، اسم البرنامج والنسخة والحقوق بالنص، وتحتها ثلاث أزرار
@@ -56,38 +57,10 @@ class AboutScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            Center(
-              child: Container(
-                width: 100,
-                height: 100,
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [Colors.white, Color(0xFFD8D8D8)],
-                    stops: [0.62, 1],
-                  ),
-                  boxShadow: [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 6),
-                  ],
-                ),
-                // شعار بسيط خاص بملتقانا الصوتي (فقاعة بلون البرنامج وبيها مايك).
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: bar,
-                  ),
-                  child: const Icon(
-                    Icons.mic_rounded,
-                    color: Colors.white,
-                    size: 46,
-                  ),
-                ),
-              ),
-            ),
+            const Center(child: Gm3tnaLogo(size: 124)),
             const SizedBox(height: 10),
             const Text(
-              'ملتقانا الصوتي - غرف صوت وكاميرا\n'
+              'Gm3aTna - غرف صوت وكاميرا\n'
               'Version : $kAppVersionLabel\n'
               'All rights reserved 2026.',
               textAlign: TextAlign.center,
@@ -114,7 +87,7 @@ class AboutScreen extends StatelessWidget {
             _button(
               context,
               'الإشعارات القانونية',
-              'جميع الحقوق محفوظة لملتقانا 2026. المحتوى اللي ينشره '
+              'جميع الحقوق محفوظة لـ Gm3aTna 2026. المحتوى اللي ينشره '
                   'المستخدمون يتحمّلون مسؤوليته.',
             ),
           ],
@@ -233,7 +206,7 @@ class _DesktopAboutWindow extends StatelessWidget {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          'ملتقانا الصوتي - غرف صوت وكاميرا',
+                                          'Gm3aTna - غرف صوت وكاميرا',
                                           textAlign: TextAlign.center,
                                           textDirection: TextDirection.rtl,
                                           style: TextStyle(
@@ -253,7 +226,7 @@ class _DesktopAboutWindow extends StatelessWidget {
                                         ),
                                         SizedBox(height: 8),
                                         Text(
-                                          'Mltqana',
+                                          'Gm3aTna',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontSize: 12.5,
@@ -271,7 +244,7 @@ class _DesktopAboutWindow extends StatelessWidget {
                               children: [
                                 const Expanded(
                                   child: Text(
-                                    '© Copyright 2026, Mltqana',
+                                    '© Copyright 2026, Gm3aTna',
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: _ink,

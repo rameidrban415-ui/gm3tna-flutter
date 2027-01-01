@@ -23,7 +23,7 @@ import 'package:material_ui/material_ui.dart';
  */
 
 const Color kLoginBarrier = Color(0xB3000000);
-const Color kLoginHeaderColor = Color(0xFFCA6D9C);
+const Color kLoginHeaderColor = Color(0xFF3A8182);
 const Color kLoginBodyColor = Color(0xFFF0F0F0);
 
 // ── الشريط والتبويبات ──
@@ -36,12 +36,12 @@ const double kLoginTabRadius = 4;
 const double kLoginTabFontSize = 19.2;
 const Color kLoginTabTextColor = Color(0xFF262626);
 const List<Color> kLoginTabActiveColors = <Color>[
-  Color(0xFFE6C1D3),
-  Color(0xFFE0BED0),
+  Color(0xFFDCEFEB),
+  Color(0xFFB1D5D0),
 ];
 const List<Color> kLoginTabIdleColors = <Color>[
-  Color(0xFFC66A99),
-  Color(0xFFC16896),
+  Color(0xFF3A8182),
+  Color(0xFF245E60),
 ];
 const List<BoxShadow> kLoginTabShadows = <BoxShadow>[
   BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
@@ -89,7 +89,7 @@ const double kLoginChevronSize = 24.6;
 const double kLoginChevronRingWidth = 1.3;
 const double kLoginChevronInset = 6.5;
 const double kLoginChevronGap = 4;
-const Color kLoginChevronColor = Color(0xFFC46796);
+const Color kLoginChevronColor = Color(0xFF3A8182);
 const Color kLoginChevronRingColor = Color(0xFFDEDEDE);
 
 // ── «احجز اسمك» ──
@@ -109,7 +109,7 @@ const double kLoginButtonRadius = 2;
 const double kLoginButtonFontSize = 18.9;
 const Color kLoginButtonColor = Color(0xFFE0E0E0);
 const Color kLoginCancelTextColor = Color(0xFF393939);
-const Color kLoginEnterTextColor = Color(0xFFC96C9B);
+const Color kLoginEnterTextColor = Color(0xFF245E60);
 const List<BoxShadow> kLoginButtonShadows = <BoxShadow>[
   BoxShadow(color: Color(0x26000000), blurRadius: 1, offset: Offset(0, 1.5)),
   BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 2)),

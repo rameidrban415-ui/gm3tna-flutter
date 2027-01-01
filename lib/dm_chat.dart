@@ -4037,7 +4037,7 @@ class _IdCardIconPainter extends CustomPainter {
 class _ProfileDotsLoader extends StatefulWidget {
   const _ProfileDotsLoader();
 
-  static const Color color = Color(0xFFCD699C);
+  static const Color color = Color(0xFF3A8182);
 
   @override
   State<_ProfileDotsLoader> createState() => _ProfileDotsLoaderState();

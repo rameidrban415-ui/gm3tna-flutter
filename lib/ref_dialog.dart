@@ -17,7 +17,7 @@ import 'room_theme.dart';
 const Color _kRefEdge = Color(0xFF888888);
 const Color _kRefSeparator = Color(0xFFCCCCCC);
 const Color _kRefBar = Color(0xFFF5F5F5);
-const Color _kRefButton = Color(0xFFD376A5);
+const Color _kRefButton = Color(0xFF3A8182);
 const Color _kRefButtonEdge = Color(0xFFBF6392);
 const Color _kRefButtonText = Color(0xFF1A0A12);
 final Color _kRefBarrier = Colors.white.withValues(alpha: 0.35);
@@ -708,7 +708,7 @@ class _RefToastState extends State<_RefToast>
 
 
 /* ═══ نافذة الرسالة بالحاسبة (الصورة 29) ═══
- * شريط أبيض بالشعار و«ملتقانا الصوتي» وزر الاغلاق الأحمر، وجوّه مثلث التنبيه
+ * شريط أبيض بالشعار و«Gm3aTna» وزر الاغلاق الأحمر، وجوّه مثلث التنبيه
  * الأصفر والكلام (أول سطر عريض)، وتحت شريط بلون الغرفة بيه الأزرار. */
 Future<T?> _showDesktopRefDialog<T>(
   BuildContext context, {
@@ -752,7 +752,7 @@ Future<T?> _showDesktopRefDialog<T>(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DesktopWindowTitleBar(
-                title: 'ملتقانا الصوتي',
+                title: 'Gm3aTna',
                 onClose: () => Navigator.of(dialogContext).pop(),
               ),
               if (logoStyle)

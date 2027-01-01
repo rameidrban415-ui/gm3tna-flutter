@@ -14,6 +14,7 @@ import 'ref_popup_menu.dart' show showRefMenu, RefMenuEntry, RefMenuAlign, refGl
 import 'avatar_icons.dart';
 import 'app_settings.dart';
 import 'room_theme.dart';
+import 'gm3tna_brand.dart';
 import 'ref_dialog.dart';
 import 'about_screen.dart';
 import 'explore_ui_metrics.dart';
@@ -24,10 +25,10 @@ import 'i18n.dart';
 /* ═══════════════════════ ألوان روّح ═══════════════════════ */
 
 const kPink = defaultProgramColor;
-const kPurple = Color(0xFFFCE6F2);
+const kPurple = Color(0xFFDCEFEB);
 const kCountryText = Color(0xFF202020);
 const kRoomNameColor = Color(0xFF171C28);
-const kGroupCircle = Color(0xFFC76BA0);
+const kGroupCircle = Color(0xFF3A8182);
 const kRowDivider = Color(exploreListDividerArgb);
 const kCountColor = Color(0xFF363636);
 const kStarColor = Color(0xFF2B2B2B);
@@ -43,7 +44,7 @@ const kTextFaint = Color(0xFF94A3B8);
 const kGreen = Color(0xFF10B981);
 const kChatYellow = Color(0xFFFFC107);
 const kStatsBg = Color(0xFFF0F0F0);
-const kRoomIcon = Color(0xFFC76BA0);
+const kRoomIcon = Color(0xFF3A8182);
 
 const _kFavKey = 'rooh.favorites.v2';
 const _kProfilesKey = 'rooh.profiles.v1';
@@ -949,10 +950,10 @@ class _ExploreFlowState extends State<ExploreFlow> {
                       children: [
                         Container(
                           height: 46,
-                          color: const Color(0xFFF3E6EC),
+                          color: const Color(0xFFDCEFEB),
                           alignment: Alignment.bottomCenter,
                           padding: const EdgeInsets.only(bottom: 2),
-                          child: const _JoinDots(),
+                          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Gm3tnaLogo(size: 38, animated: true), SizedBox(width: 12), _JoinDots()]),
                         ),
                         Container(
                           color: const Color(0xFFEDEDED),
@@ -1743,7 +1744,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
                     textDirection: TextDirection.ltr,
                     children: [
                       Text(
-                        'جمعتنا الصوتي',
+                        gm3tnaHomeTitle,
                         style: TextStyle(fontSize: 12, color: Color(0xFF222222)),
                       ),
                       Text(
@@ -1789,20 +1790,15 @@ class _ExploreFlowState extends State<ExploreFlow> {
             mainAxisSize: MainAxisSize.min,
             textDirection: TextDirection.ltr,
             children: [
-              Image.asset(
-                'assets/reference_icons/logo256.png',
-                height: 46,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-              ),
+              const Gm3tnaLogo(size: 46, animated: true),
               const SizedBox(width: 8),
               const Text(
-                'جمعتنا الصوتي',
-                textDirection: TextDirection.rtl,
+                gm3tnaHomeTitle,
+                textDirection: TextDirection.ltr,
                 style: TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFFC86A93),
+                  color: Color(0xFF245E60),
                   height: 1.1,
                 ),
               ),
@@ -2639,26 +2635,7 @@ class _ExploreFlowState extends State<ExploreFlow> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 190,
-            height: 190,
-            padding: const EdgeInsets.all(18),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFD5D5D5)],
-              ),
-              boxShadow: [
-                BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3)),
-              ],
-            ),
-            // الصورة 2: شعار البرنامج (الوردي بالمايك) بنص الدائرة.
-            child: Image.asset(
-              'assets/reference_icons/logo256.png',
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-            ),
-          ),
+          const Gm3tnaLogo(size: 190, animated: true),
           const SizedBox(height: 18),
           const Text(
             'جاري التحميل ...',
@@ -3213,7 +3190,11 @@ class _FirstLoadOverlayState extends State<_FirstLoadOverlay>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // نقطتين وحدة تكبر والثانية تصغر بالتناوب مثل المرجع.
+              const Gm3tnaLogo(size: 172, animated: true),
+              const SizedBox(height: 18),
+              const Text(gm3tnaHomeTitle, textDirection: TextDirection.ltr, style: style),
+              const SizedBox(height: 20),
+              // مؤشر التحميل.
               AnimatedBuilder(
                 animation: _dots,
                 builder: (_, _) {
@@ -3266,7 +3247,8 @@ class _WevoHeader extends StatelessWidget {
         padding: EdgeInsets.only(top: topPadding + 7, bottom: 7),
         child: const Center(
           child: Text(
-            'جمعتنا الصوتي',
+            gm3tnaHomeTitle,
+            textDirection: TextDirection.ltr,
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,

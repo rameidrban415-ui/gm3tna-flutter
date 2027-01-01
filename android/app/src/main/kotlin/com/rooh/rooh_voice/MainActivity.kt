@@ -102,13 +102,13 @@ class MainActivity : FlutterActivity() {
                         result.success(runCatching { headsetConnected(am) }.getOrDefault(false))
                     }
                     "start" -> {
-                        val title = call.argument<String>("title") ?: "ملتقانا الصوتي"
+                        val title = call.argument<String>("title") ?: "Gm3aTna"
                         val text = call.argument<String>("text") ?: "متصل بالغرفة الصوتية"
                         startKeepAlive(title, text)
                         result.success(true)
                     }
                     "update" -> {
-                        val title = call.argument<String>("title") ?: "ملتقانا الصوتي"
+                        val title = call.argument<String>("title") ?: "Gm3aTna"
                         val text = call.argument<String>("text") ?: "متصل بالغرفة الصوتية"
                         val onMic = call.argument<Boolean>("onMic") ?: false
                         RoohKeepAliveService.update(applicationContext, title, text, onMic)
@@ -568,7 +568,7 @@ class MainActivity : FlutterActivity() {
         try {
             RoohKeepAliveService.update(
                 applicationContext,
-                "ملتقانا الصوتي",
+                "Gm3aTna",
                 if (active) "مشاركة صوت الهاتف مع الغرفة" else "متصل بالغرفة الصوتية",
                 onMic = true,
                 projectionActive = active,

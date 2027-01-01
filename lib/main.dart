@@ -38,6 +38,7 @@ import 'avatar_icons.dart';
 import 'app_settings.dart';
 import 'console.dart';
 import 'room_theme.dart';
+import 'gm3tna_brand.dart';
 import 'glow_color_picker.dart' show nameGlowShadows, GlowColorPicker;
 import 'moving_name.dart';
 import 'system_arabic_font.dart';
@@ -447,7 +448,7 @@ class RoohApp extends StatelessWidget {
       builder: (context, lang, _) => ValueListenableBuilder<RoomTheme>(
       valueListenable: roomAppearance,
       builder: (context, palette, _) => MaterialApp(
-        title: 'جمعتنا الصوتي',
+        title: gm3tnaProductName,
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -1926,8 +1927,8 @@ class _HomePageState extends State<HomePage>
                           ),
                           const SizedBox(width: 6),
                           const Text(
-                            'جمعتنا الصوتي',
-                            textDirection: TextDirection.rtl,
+                            gm3tnaHomeTitle,
+                            textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
@@ -1957,16 +1958,11 @@ class _HomePageState extends State<HomePage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 80,
-                height: 80,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: kPink, shape: BoxShape.circle),
-                child: const Text('🎙️', style: TextStyle(fontSize: 40)),
-              ),
+              const Gm3tnaLogo(size: 124, animated: true),
               const SizedBox(height: 16),
               const Text(
-                'جمعتنا الصوتي',
+                gm3tnaHomeTitle,
+                textDirection: TextDirection.ltr,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w900,
@@ -3606,8 +3602,8 @@ class _HomePageState extends State<HomePage>
               color: blue
                   ? null
                   : selected
-                  ? const Color(0xFFFFDCEB)
-                  : const Color(0xFFE9C9D6),
+                  ? const Color(0xFFDCEFEB)
+                  : const Color(0xFFB1D5D0),
               gradient: blue
                   ? const LinearGradient(
                       begin: Alignment.topCenter,
