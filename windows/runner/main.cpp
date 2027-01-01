@@ -78,7 +78,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1030, 680);
-  if (!window.Create(L"\u0645\u0644\u062a\u0642\u0627\u0646\u0627", origin, size)) {
+  if (!window.Create(L"\u062c\u0645\u0639\u062a\u0646\u0627 \u0627\u0644\u0635\u0648\u062a\u064a", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
