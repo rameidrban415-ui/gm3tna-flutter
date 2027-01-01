@@ -4017,10 +4017,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
           ],
         ),
       ),
-      onBan: _isAppOwner && !_programLogAdmin ? _banFromProgramLog : null,
-      bannedIds: _serverBans
-          .map((e) => (e['deviceId'] ?? '').toString())
-          .toSet(),
+      onProgramActions: !_programLogAdmin && _isSupport && !_roomOwner &&
+          ['serverBan', 'globalStops', 'moderation'].any(_canSupport)
+          ? _programLogActions : null,
     );
   }
 
@@ -4028,10 +4027,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     List<Map<String, dynamic>> entries, {
     required String empty,
     Widget? header,
-    Future<void> Function(Map<String, dynamic>)? onBan,
+    Future<void> Function(Map<String, dynamic>)? onProgramActions,
     Future<void> Function(Map<String, dynamic>)? onRoomBan,
     Future<void> Function(Map<String, dynamic>)? onRoomUnban,
-    Set<String> bannedIds = const {},
     Set<String> roomBannedIds = const {},
   }) {
     return ListView(
@@ -4065,7 +4063,11 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                   : type == 'sales-room-clear'
                   ? 'إلغاء غرفة المبيعات'
                   : (entry['text'] ?? type).toString();
-              return Container(
+              final hasActions = onProgramActions != null && isSafeProgramBanTarget(entry);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: hasActions ? () => onProgramActions!(entry) : null,
+                child: Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -4114,18 +4116,11 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                       time,
                       style: const TextStyle(fontSize: 13, color: _kMute),
                     ),
-                    if (onBan != null &&
-                        isSafeProgramBanTarget(entry) &&
-                        device.isNotEmpty &&
-                        !bannedIds.contains(device))
+                    if (hasActions)
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
-                        child: _mini(
-                          'حظر من السيرفر',
-                          Icons.gpp_bad_rounded,
-                          () => onBan(entry),
-                          danger: true,
-                        ),
+                        child: _mini('إجراءات المستخدم', Icons.more_horiz_rounded,
+                          () => onProgramActions!(entry)),
                       ),
                     if (onRoomBan != null &&
                         device.isNotEmpty &&
@@ -4152,6 +4147,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                         ),
                       ),
                   ],
+                ),
                 ),
               );
             }),
@@ -4272,19 +4268,51 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     _after(result, 'انفك حظره من غرفتك');
   }
 
-  Future<void> _banFromProgramLog(Map<String, dynamic> entry) async {
-    if (!_isAppOwner || !isSafeProgramBanTarget(entry)) return;
-    final id = (entry['deviceId'] ?? '').toString();
-    if (id.isEmpty || _api == null) return;
+  Future<void> _programLogActions(Map<String, dynamic> entry) async {
+    if (!_isSupport || _roomOwner || !isSafeProgramBanTarget(entry) || _api == null) return;
     final name = (entry['name'] ?? 'عضو').toString();
-    if (await _confirm('حظر من السيرفر', 'حظر «$name» من كل الغرف؟') != true) {
-      return;
-    }
-    final result = await _api!.post('/server-ban', {
-      'deviceId': id,
-      'name': name,
+    final actions = <(String, String, IconData, bool)>[
+      if (_canSupport('serverBan'))
+        ('ban', 'حظر سيرفر', Icons.gpp_bad_rounded, entry['serverBanned'] != true),
+      if (_canSupport('globalStops'))
+        ('stop', 'إيقاف سيرفر', Icons.block_rounded, entry['globallyStopped'] != true),
+      if (_canSupport('moderation'))
+        ('kick', 'طرد من الموقع', Icons.exit_to_app_rounded, entry['online'] == true),
+    ];
+    if (actions.isEmpty) return;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(name),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final action in actions)
+              ListTile(
+                leading: Icon(action.$3),
+                title: Text(action.$2),
+                enabled: action.$4,
+                subtitle: !action.$4 ? Text(action.$1 == 'kick' ? 'غير متصل حالياً' : 'مطبق مسبقاً') : null,
+                onTap: action.$4 ? () => Navigator.pop(ctx, action.$1) : null,
+              ),
+          ],
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء'))],
+      ),
+    );
+    if (selected == null || !mounted || _api == null) return;
+    final action = actions.firstWhere((a) => a.$1 == selected);
+    if (await _confirm(action.$2, 'تأكيد ${action.$2} لـ «$name»؟') != true || !mounted || _api == null) return;
+    final result = await _api!.post('/program-log/moderate', {
+      'action': selected,
+      'deviceId': entry['deviceId'],
+      'at': entry['at'],
+      'type': entry['type'],
+      'roomId': entry['roomId'],
+      'name': entry['name'],
     });
-    _after(result, 'انحظر من السيرفر');
+    if (!mounted) return;
+    _after(result, 'تم تنفيذ ${action.$2}');
   }
 
   Future<void> _unbanServer(String id) async {

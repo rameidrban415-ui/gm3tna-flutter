@@ -1151,10 +1151,9 @@ class _SupportTeamViewState extends State<SupportTeamView> {
       member?['permissions'],
       defaultValue: false,
     );
-    // Never grant server ban to delegated staff, and never delegate privileges
-    // that the creating account itself does not possess.
-    bool canGrant(String key) => key != 'serverBan' &&
-        (widget.isAppOwner || widget.actorPermissions[key] == true);
+    // Only the app owner can grant server ban. Other grants remain bounded.
+    bool canGrant(String key) => widget.isAppOwner ||
+        (key != 'serverBan' && widget.actorPermissions[key] == true);
     for (final key in permissions.keys.toList()) {
       if (!canGrant(key)) permissions[key] = false;
     }
