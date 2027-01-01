@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'release/gm3tna-6.59.86'
+      - 'release/gm3tna-6.59.87'
 permissions:
   contents: read
 jobs:
@@ -33,7 +33,7 @@ jobs:
       - name: Upload unsigned release bundle
         uses: actions/upload-artifact@v4
         with:
-          name: gm3tna-6.59.86-play-unsigned
+          name: gm3tna-6.59.87-play-unsigned
           path: |
             build/app/outputs/bundle/release/app-release.aab
             play-bundle-check.txt
