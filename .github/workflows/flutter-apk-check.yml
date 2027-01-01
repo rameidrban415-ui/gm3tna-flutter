@@ -6,6 +6,8 @@ name: GM3TNA Flutter APK Check
 on:
   workflow_dispatch:
   push:
+    branches-ignore:
+      - 'release/**'
     paths:
       - 'lib/**'
       - 'test/**'
