@@ -4066,7 +4066,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
               final hasActions = onProgramActions != null && isSafeProgramBanTarget(entry);
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: hasActions ? () => onProgramActions!(entry) : null,
+                onTap: hasActions ? () => onProgramActions(entry) : null,
                 child: Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
@@ -4120,7 +4120,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: _mini('إجراءات المستخدم', Icons.more_horiz_rounded,
-                          () => onProgramActions!(entry)),
+                          () => onProgramActions(entry)),
                       ),
                     if (onRoomBan != null &&
                         device.isNotEmpty &&
