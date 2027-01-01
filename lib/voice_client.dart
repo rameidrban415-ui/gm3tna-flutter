@@ -847,6 +847,7 @@ class VoiceClient extends ChangeNotifier {
   }
 
   List<Member> members = const [];
+  bool _royalEntryEvents = false;
   int royalEntryRevision = 0;
   String royalEntryName = '';
   List<ChatMessage> chat = <ChatMessage>[];
@@ -1634,6 +1635,16 @@ class VoiceClient extends ChangeNotifier {
         final closedDevice = (message['deviceId'] ?? '').toString();
         gateRequests.removeWhere((request) => request.$1 == closedDevice);
         notifyListeners();
+        break;
+      case 'royal.entry':
+        if (joined && _royalEntryEvents && message['room'] == roomId) {
+          final entryName = (message['name'] ?? '').toString().trim();
+          if (entryName.isNotEmpty) {
+            royalEntryName = entryName;
+            royalEntryRevision++;
+            notifyListeners();
+          }
+        }
         break;
       case 'roster':
         _applyRoster(message['members'], trackDmLeaves: true);
@@ -3368,6 +3379,7 @@ class VoiceClient extends ChangeNotifier {
     // رجع بعد ما طار (نت/التطبيق انقتل): نعلمه «تم اعادة الاتصال بالغرفة».
     seenStories..clear()..addAll((message['seenStories'] as List? ?? []).whereType<String>());
     _liveChatOnly = message['liveChatOnly'] == true;
+    _royalEntryEvents = message['royalEntryEvents'] == true;
     final wasReconnect = _resumeJoin;
     _resumeJoin = false;
     // مفتاح الرفع بطلب منفصل (الصوت ما يوكف وقت رفع صورة). سيرفر قديم = فاضي.
@@ -3686,7 +3698,7 @@ class VoiceClient extends ChangeNotifier {
       if (memberId.isNotEmpty && level != null) _setRemoteShareVolume(memberId, level);
     }
     _membersById = {for (final m in members) m.id: m};
-    if (joined) {
+    if (joined && !_royalEntryEvents) {
       final arrivals = members.where((member) => member.royalEntry && !member.offline &&
           member.deviceId.isNotEmpty &&
           (trackDmLeaves ? !previous.contains(member.deviceId) :
@@ -5977,6 +5989,54 @@ class VoiceClient extends ChangeNotifier {
       } catch (_) {}
     }
     peer.pending.clear();
+  }
+
+  // Read WebRTC's actual audio levels. No capture, network traffic or room rebuild.
+  // Unsupported reports return zero instead of inventing a signal.
+  final Map<String, (double, double)> _meterEnergy = {};
+  Future<(double, double)> sampleDesktopAudioLevels() async {
+    if (_disposed || !joined) {
+      _meterEnergy.clear();
+      return (0.0, 0.0);
+    }
+    var mic = 0.0;
+    var speaker = 0.0;
+    final ids = <String>{};
+    final peers = _peers.entries.toList();
+    for (final entry in peers) {
+      final local = entry.key == '@mic';
+      if (local ? (!_allowedToSend || selfVoiceMuted) : (deafened || entry.key == '@share' || entry.key == '@display')) continue;
+      try {
+        final reports = await entry.value.pc.getStats();
+        if (_disposed || !joined || !identical(_peers[entry.key], entry.value)) continue;
+        for (final report in reports) {
+          final v = report.values;
+          final kind = v['kind'] ?? v['mediaType'];
+          if (kind != 'audio') continue;
+          if (local ? report.type != 'media-source' && report.type != 'track' : report.type != 'inbound-rtp') continue;
+          final key = '${entry.key}:${report.id}';
+          ids.add(key);
+          double? numeric(Object? val) => val is num ? val.toDouble() : double.tryParse('$val');
+          var level = numeric(v['audioLevel']);
+          final energy = numeric(v['totalAudioEnergy']);
+          final duration = numeric(v['totalSamplesDuration']);
+          if (energy != null && duration != null && energy.isFinite && duration.isFinite) {
+            final old = _meterEnergy[key];
+            _meterEnergy[key] = (energy, duration);
+            if (level == null && old != null && duration > old.$2 && energy >= old.$1) {
+              level = math.sqrt((energy - old.$1) / (duration - old.$2));
+            }
+          }
+          if (level == null || !level.isFinite) continue;
+          final actual = level.clamp(0.0, 1.0).toDouble();
+          if (local) { mic = math.max(mic, actual); }
+          else { speaker = math.max(speaker, actual); }
+        }
+      } catch (_) { /* GET stats is optional; audio transport is untouched. */ }
+    }
+    _meterEnergy.removeWhere((key, _) => !ids.contains(key));
+    if (_disposed || !joined) return (0.0, 0.0);
+    return (_allowedToSend && !selfVoiceMuted ? mic : 0.0, deafened ? 0.0 : speaker);
   }
 
   bool _refreshingStats = false;
