@@ -1086,8 +1086,12 @@ class _FakeMemberEditorState extends State<FakeMemberEditor> {
 /* ═════════════════════════ فريق الدعم الفني ═════════════════════════ */
 
 class SupportTeamView extends StatefulWidget {
-  const SupportTeamView({super.key, required this.api});
+  const SupportTeamView({super.key, required this.api, required this.isAppOwner,
+    required this.canAddSupport, required this.actorPermissions});
   final ConsoleApi api;
+  final bool isAppOwner;
+  final bool canAddSupport;
+  final Map<String, bool> actorPermissions;
 
   @override
   State<SupportTeamView> createState() => _SupportTeamViewState();
@@ -1113,7 +1117,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
       setState(() {
         _loading = false;
         _error = (r['error'] ?? '').toString();
-        _canEdit = r['canEdit'] == true;
+        _canEdit = r['canEdit'] == true && widget.canAddSupport;
         _team = List<Map<String, dynamic>>.from(
           ((r['team'] ?? const []) as List).map(
             (e) => Map<String, dynamic>.from(e as Map),
@@ -1130,6 +1134,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
   }
 
   Future<void> _editMember([Map<String, dynamic>? member]) async {
+    if (!_canEdit || (!widget.isAppOwner && member?['supportType'] == 'owner')) return;
     final user = TextEditingController(text: (member?['user'] ?? '').toString());
     final pass = TextEditingController();
     var supportType = member?['supportType'] == 'owner' ? 'owner' : 'support';
@@ -1144,8 +1149,15 @@ class _SupportTeamViewState extends State<SupportTeamView> {
         5;
     final permissions = normalizeSupportPermissions(
       member?['permissions'],
-      defaultValue: member != null && member['permissions'] is! Map,
+      defaultValue: false,
     );
+    // Never grant server ban to delegated staff, and never delegate privileges
+    // that the creating account itself does not possess.
+    bool canGrant(String key) => key != 'serverBan' &&
+        (widget.isAppOwner || widget.actorPermissions[key] == true);
+    for (final key in permissions.keys.toList()) {
+      if (!canGrant(key)) permissions[key] = false;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -1174,9 +1186,10 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                 initialValue: supportType,
                 isExpanded: true,
                 decoration: _input('نوع الحساب'),
-                items: const [
-                  DropdownMenuItem(value: 'support', child: Text('دعم فني')),
-                  DropdownMenuItem(value: 'owner', child: Text('Owner مفوّض')),
+                items: [
+                  const DropdownMenuItem(value: 'support', child: Text('دعم فني')),
+                  if (widget.isAppOwner)
+                    const DropdownMenuItem(value: 'owner', child: Text('Owner مفوّض')),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -1211,7 +1224,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                 tilePadding: EdgeInsets.zero,
                 initiallyExpanded: member == null,
                 title: const Text(
-                  'صلاحيات حساب الدعم الفني',
+                  'صلاحيات الحساب',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                 ),
                 children: [
@@ -1222,9 +1235,9 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                       controlAffinity: ListTileControlAffinity.leading,
                       title: Text(option.label, style: const TextStyle(fontSize: 12.5)),
                       value: permissions[option.key] == true,
-                      onChanged: (value) => setDialogState(
+                      onChanged: canGrant(option.key) ? (value) => setDialogState(
                         () => permissions[option.key] = value == true,
-                      ),
+                      ) : null,
                     ),
                 ],
               ),
@@ -1259,14 +1272,29 @@ class _SupportTeamViewState extends State<SupportTeamView> {
     });
     if (!mounted) return;
     if (r['ok'] == true) {
-      _toast(context, 'انحفظ ${user.text.trim()}');
+      // An older backend may acknowledge the save but silently drop the
+      // permission map. Reload and compare the actual stored grants.
+      final requestedUser = user.text.trim();
       await _load();
+      if (!mounted) return;
+      final saved = _team.where((m) =>
+          (m['user'] ?? '').toString().toLowerCase() == requestedUser.toLowerCase());
+      final record = saved.isEmpty ? null : saved.first;
+      final actual = record?['permissions'];
+      final matches = actual is Map &&
+          record?['supportType'] == supportType &&
+          permissions.entries.every((e) => actual.containsKey(e.key) && actual[e.key] == e.value);
+      _toast(context, matches
+          ? 'انحفظ $requestedUser بالصلاحيات المحددة'
+          : 'السيرفر لم يؤكد حفظ نوع الحساب والصلاحيات؛ يلزم تحديث السيرفر',
+          error: !matches);
     } else {
       _toast(context, (r['error'] ?? 'تعذر الحفظ').toString(), error: true);
     }
   }
 
   Future<void> _delete(Map<String, dynamic> member) async {
+    if (!_canEdit || (!widget.isAppOwner && member['supportType'] == 'owner')) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -1435,7 +1463,7 @@ class _SupportTeamViewState extends State<SupportTeamView> {
                                 fontSize: 13,
                               ),
                             ),
-                            trailing: _canEdit
+                            trailing: _canEdit && (widget.isAppOwner || m['supportType'] != 'owner')
                                 ? PopupMenuButton<String>(
                                     onSelected: (v) {
                                       if (v == 'edit') unawaited(_editMember(m));

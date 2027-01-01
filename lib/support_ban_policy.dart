@@ -6,5 +6,5 @@ bool canOfferServerBanAction({
 }) {
   final actor = actorDeviceId.trim();
   final target = targetDeviceId.trim();
-  return actorRank >= 8 && target.isNotEmpty && target != actor;
+  return actorRank == 9 && target.isNotEmpty && target != actor;
 }

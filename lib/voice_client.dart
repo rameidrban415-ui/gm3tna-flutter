@@ -105,6 +105,7 @@ class Member {
     this.cameraOn = false,
     this.registered = false,
     this.registeredProfileType = '',
+    this.royalEntry = false,
     this.badge = '', this.banner = '', this.storyIds = const [],
     this.badgeScale = 1.0,
     this.tamra = '',
@@ -172,6 +173,7 @@ class Member {
   final bool cameraOn;
   final bool registered;
   final String registeredProfileType;
+  final bool royalEntry;
   final String badge, banner;
   /// «الطمرة»: صوته الشخصي لمن يصعد المايك (رابط بالسيرفر، أو فاضي).
   final String tamra;
@@ -299,6 +301,8 @@ class Member {
       json['registeredProfileType'],
       registered: json['registered'] == true,
     ),
+    royalEntry: json['registered'] == true && json['royalEntry'] == true &&
+        hasRoyalCard(normalizeRegisteredProfileType(json['registeredProfileType'])),
     badge: json['badge'] as String? ?? '', banner: json['banner'] as String? ?? '',
     badgeScale: ((json['badgeScale'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 2.0).toDouble(),
     tamra: (json['tamra'] ?? '').toString(),
@@ -843,6 +847,8 @@ class VoiceClient extends ChangeNotifier {
   }
 
   List<Member> members = const [];
+  int royalEntryRevision = 0;
+  String royalEntryName = '';
   List<ChatMessage> chat = <ChatMessage>[];
   int chatRevision = 0;
   final publicChatUpdates = ValueNotifier<int>(0);
@@ -3510,7 +3516,7 @@ class VoiceClient extends ChangeNotifier {
           at: DateTime.now(),
         ),
     ];
-    _applyRoster(message['members']);
+    _applyRoster(message['members'], announceSelf: !wasReconnect);
   }
 
   /// ايقافات الدعم الفني بكامل البرنامج اللي نعرفها (لعرض «الغاء…»).
@@ -3667,7 +3673,7 @@ class VoiceClient extends ChangeNotifier {
     _micSoundsPrimed = true;
   }
 
-  void _applyRoster(Object? raw, {bool trackDmLeaves = false}) {
+  void _applyRoster(Object? raw, {bool trackDmLeaves = false, bool announceSelf = false}) {
     final previous = {for (final m in members) m.deviceId};
     final rawList = (raw as List?) ?? const [];
     members = rawList
@@ -3680,6 +3686,16 @@ class VoiceClient extends ChangeNotifier {
       if (memberId.isNotEmpty && level != null) _setRemoteShareVolume(memberId, level);
     }
     _membersById = {for (final m in members) m.id: m};
+    if (joined) {
+      final arrivals = members.where((member) => member.royalEntry && !member.offline &&
+          member.deviceId.isNotEmpty &&
+          (trackDmLeaves ? !previous.contains(member.deviceId) :
+              announceSelf && member.deviceId == myDeviceId));
+      if (arrivals.isNotEmpty) {
+        royalEntryName = arrivals.first.name;
+        royalEntryRevision++;
+      }
+    }
     if (trackDmLeaves) {
       _trackDmPeerPresence(previous);
     }

@@ -1026,7 +1026,6 @@ class _ExploreFlowState extends State<ExploreFlow> {
     )?
     desktopJoin,
   }) async {
-    final royalEntry = isFeaturedRoom(room);
     var profiles = await _loadProfiles();
     if (!mounted) return null;
 
@@ -1316,7 +1315,6 @@ class _ExploreFlowState extends State<ExploreFlow> {
 
             if (roohDesktop) {
               return _desktopLoginBox(
-                royalEntry: royalEntry,
                 mode: mode,
                 onMode: selectMode,
                 userCtrl: userCtrl,
@@ -1414,14 +1412,8 @@ class _ExploreFlowState extends State<ExploreFlow> {
                         ),
                         const SizedBox(width: kLoginButtonGap),
                         _loginButton(
-                          label: royalEntry ? 'دخول ملكي' : 'دخول',
-                          color: royalEntry
-                              ? const Color(0xFF241900)
-                              : kLoginEnterTextColor,
-                          backgroundColor: royalEntry
-                              ? const Color(0xFFFFD54F)
-                              : null,
-                          icon: royalEntry ? Icons.workspace_premium_rounded : null,
+                          label: 'دخول',
+                          color: kLoginEnterTextColor,
                           weight: FontWeight.w800,
                           onTap: () => unawaited(submit()),
                         ),
@@ -1576,7 +1568,6 @@ class _ExploreFlowState extends State<ExploreFlow> {
    * يفتح شبكة الأيقونات داخل النافذة)، «جاهز للاتصال»، وتحت: حفظ وحذف،
    * «شراء اسم» للمسجل، «الغاء» و«الدخول». نفس منطق نافذة الهاتف بالضبط. */
   Widget _desktopLoginBox({
-    bool royalEntry = false,
     required String mode,
     required void Function(String) onMode,
     required TextEditingController userCtrl,
@@ -1718,33 +1709,17 @@ class _ExploreFlowState extends State<ExploreFlow> {
       String label,
       VoidCallback onTap, {
       Color color = const Color(0xFF222222),
-      IconData? icon,
     }) => InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: icon == null
-            ? null
-            : BoxDecoration(
-                color: const Color(0xFFFFD54F),
-                borderRadius: BorderRadius.circular(6),
-              ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: const Color(0xFF8A5A00)),
-              const SizedBox(width: 3),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: icon != null ? const Color(0xFF241900) : color,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
         ),
       ),
     );
@@ -2082,9 +2057,8 @@ class _ExploreFlowState extends State<ExploreFlow> {
               bottomButton('الغاء', onCancel),
               const SizedBox(width: 6),
               bottomButton(
-                royalEntry ? 'دخول ملكي' : 'الدخول',
+                'الدخول',
                 onSubmit,
-                icon: royalEntry ? Icons.workspace_premium_rounded : null,
               ),
               const SizedBox(width: 6),
             ],
@@ -2424,14 +2398,12 @@ class _ExploreFlowState extends State<ExploreFlow> {
     required Color color,
     required FontWeight weight,
     required VoidCallback onTap,
-    Color? backgroundColor,
-    IconData? icon,
   }) {
     return Container(
       width: kLoginButtonWidth,
       height: kLoginButtonHeight,
       decoration: BoxDecoration(
-        color: backgroundColor ?? kLoginButtonColor,
+        color: kLoginButtonColor,
         borderRadius: const BorderRadius.all(Radius.circular(kLoginButtonRadius)),
         boxShadow: kLoginButtonShadows,
       ),
@@ -2446,32 +2418,15 @@ class _ExploreFlowState extends State<ExploreFlow> {
             minWidth: 0,
             minHeight: 0,
             maxHeight: double.infinity,
-            child: icon == null
-                ? Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: kLoginButtonFontSize,
-                      fontWeight: weight,
-                      color: color,
-                    ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 15, color: color),
-                      const SizedBox(width: 3),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: kLoginButtonFontSize,
-                          fontWeight: weight,
-                          color: color,
-                        ),
-                      ),
-                    ],
-                  ),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: kLoginButtonFontSize,
+                fontWeight: weight,
+                color: color,
+              ),
+            ),
           ),
         ),
       ),

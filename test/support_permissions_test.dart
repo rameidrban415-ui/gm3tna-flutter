@@ -12,6 +12,13 @@ void main() {
     expect(permissions.values.every((value) => value), isTrue);
   });
 
+  test('partial server permission maps do not grant missing access', () {
+    final permissions = normalizeSupportPermissions({'viewLogs': true}, defaultValue: false);
+    expect(permissions['viewLogs'], isTrue);
+    expect(permissions['manageSupportTeam'], isFalse);
+    expect(permissions['addSupport'], isFalse);
+  });
+
   test('explicit account permissions are normalized and unknown keys ignored', () {
     final permissions = normalizeSupportPermissions(
       {'serverBan': true, 'viewLogs': false, 'unknown': true},

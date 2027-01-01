@@ -15,6 +15,7 @@ const List<({String key, String label})> supportPermissionOptions = [
   (key: 'siteSettings', label: 'إعدادات الموقع والشبكة'),
   (key: 'announcements', label: 'إعلانات السيرفر'),
   (key: 'manageSupportTeam', label: 'عرض فريق الدعم'),
+  (key: 'addSupport', label: 'إضافة وتعديل حسابات الدعم الفني'),
   (key: 'clearLogs', label: 'مسح السجلات'),
 ];
 

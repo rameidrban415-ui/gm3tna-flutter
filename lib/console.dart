@@ -368,6 +368,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   List<Map<String, dynamic>> _roomLog = [];
   List<Map<String, dynamic>> _programLog = [];
   String _programLogQuery = '';
+  bool _programLogAdmin = false;
   List<Map<String, dynamic>> _serverBans = [];
   List<Map<String, dynamic>> _roomBans = [];
   List<Map<String, dynamic>> _roomMembers = [];
@@ -408,6 +409,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       ('manageRoots', 8),
       ('moderation', 9),
       ('manageSupportTeam', 10),
+      ('addSupport', 10),
       ('globalStops', 11),
       ('siteSettings', 12),
       ('manageSlots', 13),
@@ -556,7 +558,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         _supportType = m['supportType'] == 'owner' ? 'owner' : 'support';
         _supportPermissions = normalizeSupportPermissions(
           m['supportPermissions'],
-          defaultValue: m['supportPermissions'] is! Map,
+          defaultValue: false,
         );
         _myPanelId = (m['panelId'] as num?)?.toInt();
         _serverBuild = (m['serverBuild'] as num?)?.toInt() ?? 0;
@@ -892,6 +894,8 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       _supportType = 'support';
       _roomLog = [];
       _programLog = [];
+      _programLogQuery = '';
+      _programLogAdmin = false;
       _serverBans = [];
       _roomBans = [];
       _roomMembers = [];
@@ -1097,7 +1101,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                     ),
                   ),
                   const Text(
-                    'ملتقانا الصوتي · الإدارة',
+                    'جمعتنا الصوتي · الإدارة',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -1464,7 +1468,12 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         : _tab == 9 && _api != null
         ? SupportFakesView(api: _api!, rooms: _rooms)
         : _tab == 10 && _api != null
-        ? SupportTeamView(api: _api!)
+        ? SupportTeamView(
+            api: _api!,
+            isAppOwner: _isAppOwner,
+            canAddSupport: _isAppOwner || _supportPermissions['addSupport'] == true,
+            actorPermissions: _supportPermissions,
+          )
         : _tab == 11 && _api != null
         ? SupportGlobalStopsView(api: _api!)
         : _tab == 12 && _api != null
@@ -1627,7 +1636,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                         _tabBtn(13, 'طلبات اللوحات', _slots.where((s) => s['state'] == 'pending').length),
                       if (_canSupport('moderation'))
                         _tabBtn(9, 'الأسماء الوهمية', -1),
-                      if (_canSupport('manageSupportTeam'))
+                      if (_canSupport('manageSupportTeam') || _canSupport('addSupport'))
                         _tabBtn(10, 'فريق الدعم', -1),
                       if (_canSupport('globalStops'))
                         _tabBtn(11, 'ايقافات البرنامج', -1),
@@ -2915,6 +2924,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     String? badgeData;
     var badgeScale = 1.0;
     var selectedProfileType = registeredProfileProtected;
+    var royalEntry = false;
     final today = DateTime.now();
     var startDate = DateTime(today.year, today.month, today.day);
     var endDate = startDate.add(const Duration(days: 30));
@@ -2951,6 +2961,12 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                   selectedProfileType,
                   (value) => setS(() => selectedProfileType = value),
                 ),
+                if (hasRoyalCard(selectedProfileType))
+                  SwitchListTile(
+                    title: const Text('دخول ملكي داخل الغرفة'),
+                    value: royalEntry,
+                    onChanged: (value) => setS(() => royalEntry = value),
+                  ),
                 const SizedBox(height: 12),
                 if (selectedProfileType=='premium') GlowColorPicker(value:tint,defaultColor:const Color(0xff8855cc),
                   previewName:user.text,onChanged:(c)=>tint=c,glowValue:glow,onGlowChanged:(c)=>glow=c,
@@ -3066,6 +3082,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       'nameGlow':glow==null?'':GlowColorPicker.hex(glow!),
       'nameGlowStrength':strength,
       'profileType': selectedProfileType,
+      'royalEntry': hasRoyalCard(selectedProfileType) && royalEntry,
       if (wantedPass.isNotEmpty) 'pass': wantedPass,
     });
     if (!mounted) return;
@@ -3076,6 +3093,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     }
     await _refresh();
     if (!mounted) return;
+    if (hasRoyalCard(selectedProfileType) && royalEntry && !_registeredRoyalEntrySaved(user.text.trim(), true)) {
+      _toast('تم إنشاء الملف، لكن السيرفر لم يؤكد تفعيل الدخول الملكي');
+    }
     final returnedPass = (result['pass'] ?? '').toString();
     if (wantedPass.isNotEmpty && returnedPass != wantedPass) {
       _toast('السيرفر قديم وتجاهل الرمز المكتوب — الرمز الظاهر هو الفعّال');
@@ -3091,6 +3111,11 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
       ],
     );
   }
+
+  bool _registeredRoyalEntrySaved(String user, bool expected) =>
+      _registeredNames.any((entry) =>
+          (entry['user'] ?? '').toString().toLowerCase() == user.toLowerCase() &&
+          entry['royalEntry'] == expected);
 
   Future<void> _editRegisteredName(Map<String, dynamic> entry) async {
     final api = _api;
@@ -3128,6 +3153,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     var selectedProfileType = normalizeRegisteredProfileType(
       entry['profileType'],
     );
+    var royalEntry = entry['royalEntry'] == true;
     final today = DateTime.now();
     final startMs = (entry['startsAt'] as num?)?.toInt() ?? 0;
     final endMs = (entry['expiresAt'] as num?)?.toInt() ?? 0;
@@ -3172,6 +3198,12 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                   selectedProfileType,
                   (value) => setS(() => selectedProfileType = value),
                 ),
+                if (hasRoyalCard(selectedProfileType))
+                  SwitchListTile(
+                    title: const Text('دخول ملكي داخل الغرفة'),
+                    value: royalEntry,
+                    onChanged: (value) => setS(() => royalEntry = value),
+                  ),
                 const SizedBox(height: 12),
                 if (selectedProfileType=='premium') GlowColorPicker(value:tint,defaultColor:const Color(0xff8855cc),
                   previewName:user.text,onChanged:(c)=>tint=c,glowValue:glow,onGlowChanged:(c)=>glow=c,
@@ -3310,6 +3342,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
           ? [for (final color in movingColors) MovingNameColorsEditor.hex(color)]
           : const <String>[],
       'profileType': selectedProfileType,
+      'royalEntry': hasRoyalCard(selectedProfileType) && royalEntry,
       'startsAt': startDate.millisecondsSinceEpoch,
       'expiresAt': DateTime(
         endDate.year,
@@ -3336,6 +3369,9 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     }
     await _refresh();
     if (!mounted) return;
+    if (hasRoyalCard(selectedProfileType) && !_registeredRoyalEntrySaved(nextUser, royalEntry)) {
+      _toast('السيرفر لم يؤكد حفظ إعداد الدخول الملكي');
+    }
     if (wantedPass.isNotEmpty) {
       await _showRegisteredCredentials(
         title: 'تم تعديل الاسم المسجل',
@@ -3940,26 +3976,48 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
 
   Widget _programLogView() {
     final query = _programLogQuery.trim();
-    final filtered = filterProgramLogEntries(_programLog, query);
+    final filtered = filterProgramLogEntries(
+      programLogSection(_programLog, administrative: _programLogAdmin), query,
+    );
 
     return _logList(
       filtered,
       empty: query.isEmpty
-          ? 'ماكو دخول أو خروج مسجل بعد'
+          ? (_programLogAdmin ? 'لا توجد تقارير مشرفين مسجلة' : 'لا يوجد دخول أو خروج مسجل')
           : 'ما لقينا سجلات تطابق البحث',
       header: Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          onChanged: (value) => setState(() => _programLogQuery = value),
-          decoration: const InputDecoration(
-            hintText: 'ابحث بالاسم أو IP أو ID',
-            prefixIcon: Icon(Icons.search_rounded),
-            border: OutlineInputBorder(),
-            isDense: true,
-          ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: ChoiceChip(
+                  label: const Text('دخول وخروج'),
+                  selected: !_programLogAdmin,
+                  onSelected: (_) => setState(() => _programLogAdmin = false),
+                )),
+                const SizedBox(width: 8),
+                Expanded(child: ChoiceChip(
+                  label: const Text('تقارير المشرفين'),
+                  selected: _programLogAdmin,
+                  onSelected: (_) => setState(() => _programLogAdmin = true),
+                )),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              onChanged: (value) => setState(() => _programLogQuery = value),
+              decoration: const InputDecoration(
+                hintText: 'ابحث بالاسم أو IP أو ID',
+                prefixIcon: Icon(Icons.search_rounded),
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
         ),
       ),
-      onBan: (entry) => _banFromProgramLog(entry),
+      onBan: _isAppOwner && !_programLogAdmin ? _banFromProgramLog : null,
       bannedIds: _serverBans
           .map((e) => (e['deviceId'] ?? '').toString())
           .toSet(),
@@ -4057,7 +4115,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                       style: const TextStyle(fontSize: 13, color: _kMute),
                     ),
                     if (onBan != null &&
-                        entry['protectedTarget'] != true &&
+                        isSafeProgramBanTarget(entry) &&
                         device.isNotEmpty &&
                         !bannedIds.contains(device))
                       Align(
@@ -4173,7 +4231,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                       '${date.year}/${date.month}/${date.day} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
                       style: const TextStyle(fontSize: 13, color: _kMute),
                     ),
-                    Align(
+                    if (_isAppOwner) Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: _mini(
                         'فك الحظر',
@@ -4215,6 +4273,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   }
 
   Future<void> _banFromProgramLog(Map<String, dynamic> entry) async {
+    if (!_isAppOwner || !isSafeProgramBanTarget(entry)) return;
     final id = (entry['deviceId'] ?? '').toString();
     if (id.isEmpty || _api == null) return;
     final name = (entry['name'] ?? 'عضو').toString();
@@ -4229,7 +4288,7 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
   }
 
   Future<void> _unbanServer(String id) async {
-    if (id.isEmpty || _api == null) return;
+    if (!_isAppOwner || id.isEmpty || _api == null) return;
     final result = await _api!.post('/server-unban', {'deviceId': id});
     _after(result, 'انفك حظره من السيرفر');
   }

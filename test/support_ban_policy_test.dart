@@ -2,14 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooh_voice/support_ban_policy.dart';
 
 void main() {
-  test('only support or app-owner can be offered server ban', () {
+  test('only app-owner can be offered server ban', () {
     expect(
       canOfferServerBanAction(
         actorRank: 8,
         actorDeviceId: 'support-device',
         targetDeviceId: 'member-device',
       ),
-      isTrue,
+      isFalse,
     );
     expect(
       canOfferServerBanAction(
@@ -34,7 +34,7 @@ void main() {
   test('server-ban menu hides for self and missing target device', () {
     expect(
       canOfferServerBanAction(
-        actorRank: 8,
+        actorRank: 9,
         actorDeviceId: 'same-device',
         targetDeviceId: 'same-device',
       ),
@@ -42,8 +42,8 @@ void main() {
     );
     expect(
       canOfferServerBanAction(
-        actorRank: 8,
-        actorDeviceId: 'support-device',
+        actorRank: 9,
+        actorDeviceId: 'owner-device',
         targetDeviceId: '  ',
       ),
       isFalse,

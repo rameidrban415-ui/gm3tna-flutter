@@ -4,6 +4,16 @@ import 'package:rooh_voice/voice_client.dart';
 
 void main() {
   group('registered profile values', () {
+    test('royal entry requires an enabled authenticated royal or premium profile', () {
+      final profile = <String, dynamic>{'id': 'r', 'registered': true,
+        'registeredProfileType': 'royal', 'royalEntry': true};
+      expect(Member.fromJson(profile).royalEntry, isTrue);
+      expect(Member.fromJson({...profile, 'registeredProfileType': 'premium'}).royalEntry, isTrue);
+      expect(Member.fromJson({...profile, 'registered': false}).royalEntry, isFalse);
+      expect(Member.fromJson({...profile, 'registeredProfileType': 'protected'}).royalEntry, isFalse);
+      expect(Member.fromJson({...profile, 'royalEntry': false}).royalEntry, isFalse);
+      expect(Member.fromJson({...profile}..remove('royalEntry')).royalEntry, isFalse);
+    });
     test('placeholder strings are never shown as profile text', () {
       expect(normalizeRegisteredProfileDisplayText('undefined'), isEmpty);
       expect(normalizeRegisteredProfileDisplayText(' NULL '), isEmpty);

@@ -89,7 +89,7 @@ String get kHttpBase {
     final port = u.hasPort ? ':${u.port}' : '';
     return '$scheme://${u.host}$port';
   } catch (_) {
-    return 'https://api.roohvoice.xyz';
+    return 'https://gm3tnachat.devs.surf';
   }
 }
 
@@ -690,6 +690,9 @@ class _HomePageState extends State<HomePage>
   bool _exploring = true;
   Map<String, dynamic>? _lastRoom;
   Timer? _ticker;
+  Timer? _royalEntryTimer;
+  int _seenRoyalEntry = 0;
+  String? _royalEntryName;
   bool _busy = false;
   bool _appIsResumed = true;
 
@@ -955,6 +958,7 @@ class _HomePageState extends State<HomePage>
     _clientUiUpdates.dispose();
     _membersDrawerDragLeft.dispose();
     _ticker?.cancel();
+    _royalEntryTimer?.cancel();
     _callWatch?.cancel();
     _client.removeListener(_onChange);
     _client.dispose();
@@ -1061,6 +1065,18 @@ class _HomePageState extends State<HomePage>
   void _applyClientChange() {
     if (!mounted) return;
     roomAppearance.updateRoom(_client.roomSettings, joined: _client.joined);
+    if (!_client.joined) {
+      _royalEntryTimer?.cancel();
+      _royalEntryName = null;
+      _seenRoyalEntry = _client.royalEntryRevision;
+    } else if (_seenRoyalEntry != _client.royalEntryRevision) {
+      _seenRoyalEntry = _client.royalEntryRevision;
+      _royalEntryName = _client.royalEntryName;
+      _royalEntryTimer?.cancel();
+      _royalEntryTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) setState(() => _royalEntryName = null);
+      });
+    }
     // الغرفة مخفية تحت الخاص (أو صفحة ثانية): ما تنبني على الفاضي وانت
     // تكتب — تنبني مرة وحدة لمن ترجع (RouteCoverAwareState).
     refreshUnlessCovered();
@@ -1738,7 +1754,44 @@ class _HomePageState extends State<HomePage>
         // الكيبورد/السمايلات بنفسه، فالتبديل بينهم فوري وما يتحرك شي.
         resizeToAvoidBottomInset: !_client.joined,
         body: _client.joined
-            ? _room()
+            ? Stack(
+                children: [
+                  Positioned.fill(child: _room()),
+                  if (_royalEntryName != null)
+                    Positioned(
+                      top: 42, left: 10, right: 10,
+                      child: IgnorePointer(
+                        child: SafeArea(
+                          bottom: false,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(colors: [
+                                Color(0xFFFFD54F), Color(0xFFFFF8C0), Color(0xFFF5BA30),
+                              ]),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: const Color(0xFFFFF5CE), width: 2),
+                              boxShadow: const [BoxShadow(color: Color(0x55D39B00), blurRadius: 10)],
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('⭐ دخـــول مــــلــكــي ⭐',
+                                  style: TextStyle(color: Color(0xFF6C4600),
+                                    fontSize: 17, fontWeight: FontWeight.w900)),
+                                Text('👑 $_royalEntryName',
+                                  textAlign: TextAlign.center, maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Color(0xFF6C4600),
+                                    fontSize: 15, fontWeight: FontWeight.w800)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              )
             : _desktopExploreChrome(SafeArea(
                 bottom: false,
                 child: _exploring

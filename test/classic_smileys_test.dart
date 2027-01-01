@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
@@ -9,6 +10,14 @@ import 'package:rooh_voice/chat_design.dart';
 /* v6.58.90 — سمايلات «كلاسيك» المتحركة: كل مجموعة تبويب خاص، الرموز تكمل
  * بعد سمايلات البرنامج (193…380)، اللوحة صورة ثابتة والرسالة المتحركة. */
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('all classic smileys are available from the Flutter asset bundle', () async {
+    for (var code = roomSmileyFirst; code <= roomSmileyLast; code++) {
+      final data = await rootBundle.load(roomSmileyAsset(code));
+      expect(data.lengthInBytes, greaterThan(0), reason: '$code');
+    }
+  });
   test('the five classic groups follow the built-in smileys without gaps', () {
     expect(roomSmileyGroups.length, 5);
     expect(roomSmileyGroups.first.first, roomEmojiCount + 1);
