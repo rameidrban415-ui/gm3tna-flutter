@@ -1764,28 +1764,13 @@ class _HomePageState extends State<HomePage>
                       child: IgnorePointer(
                         child: SafeArea(
                           bottom: false,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: [
-                                Color(0xFFFFD54F), Color(0xFFFFF8C0), Color(0xFFF5BA30),
-                              ]),
-                              borderRadius: BorderRadius.circular(9),
-                              border: Border.all(color: const Color(0xFFFFF5CE), width: 2),
-                              boxShadow: const [BoxShadow(color: Color(0x55D39B00), blurRadius: 10)],
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text('⭐ دخـــول مــــلــكــي ⭐',
-                                  style: TextStyle(color: Color(0xFF6C4600),
-                                    fontSize: 17, fontWeight: FontWeight.w900)),
-                                Text('👑 $_royalEntryName',
-                                  textAlign: TextAlign.center, maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Color(0xFF6C4600),
-                                    fontSize: 15, fontWeight: FontWeight.w800)),
-                              ],
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 660),
+                              child: _RoyalEntryBanner(
+                                key: ValueKey(_seenRoyalEntry),
+                                name: _royalEntryName!,
+                              ),
                             ),
                           ),
                         ),
@@ -3081,14 +3066,14 @@ class _HomePageState extends State<HomePage>
                   // ⚠️ ارتفاع ثابت: صف «stretch» بعمود بلا ارتفاع محدد جان
                   // يخلي الغرفة كلها بيضة بالحاسبة.
                   SizedBox(
-                    height: 56,
+                    height: 94,
                     child: Row(
                     textDirection: TextDirection.ltr,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
                         width: _kDesktopMembersWidth,
-                        height: 56,
+                        height: 94,
                         decoration: const BoxDecoration(
                           border: Border(
                             left: BorderSide(color: _kDesktopPanelLine),
@@ -3413,54 +3398,48 @@ class _HomePageState extends State<HomePage>
         if (mounted && _emojiOpen) setState(() => _emojiOpen = false);
       });
     }
+    final imagesOff = _client.roomSettings['allowImages'] == false;
+    final canClear = dmId.isEmpty && _client.canModerate &&
+        _client.roomPermission('clear', legacyFallback: true);
+    Widget action(IconData icon, Color color, String label, VoidCallback callback,
+        {bool enabled = true}) => Tooltip(
+      message: label,
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 36, height: 34),
+        icon: Icon(icon, size: 23, color: enabled ? color : Colors.grey),
+        onPressed: enabled ? callback : null,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      child: Row(
-        textDirection: TextDirection.ltr,
-        crossAxisAlignment: CrossAxisAlignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _stoppedLook(
-            stopped,
-            Tooltip(
-              message: 'السمايلات',
-              child: InkWell(
-                onTap: _toggleEmojiKeyboard,
-                child: Image.asset(
-                  'assets/room_icons/emoji.png',
-                  width: 36,
-                  height: 36,
-                  filterQuality: FilterQuality.medium,
-                ),
+          SizedBox(
+            height: 36,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                textDirection: TextDirection.ltr,
+                children: [
+                  action(Icons.emoji_emotions, const Color(0xFFFFD45C), 'السمايلات', _toggleEmojiKeyboard, enabled: !stopped),
+                  action(Icons.videocam, const Color(0xFFF18BC1), 'الكاميرا', () => unawaited(_toggleCamera()), enabled: _client.cameraAllowed && !_client.stoppedCamera),
+                  action(Icons.content_paste, const Color(0xFFA4D9FF), 'الحافظة', () => unawaited(_pasteDesktopText(dmId)), enabled: !stopped),
+                  action(Icons.image, const Color(0xFF9DDD83), 'رفع صورة', () => _desktopPickImage(dmId), enabled: !stopped && !imagesOff),
+                  action(Icons.delete_sweep, const Color(0xFFFF8585), 'مسح النص للجميع', () => unawaited(_confirmDesktopClear()), enabled: canClear),
+                  action(Icons.format_size, const Color(0xFFEDEDED), 'تغيير الخط', () => unawaited(_showProfileSettings()), enabled: !stopped),
+                  action(Icons.palette, const Color(0xFFD6A2FF), 'لون الخط', () => unawaited(_showProfileSettings()), enabled: !stopped),
+                  if (kIsWeb) action(Icons.volume_up, const Color(0xFFA4D9FF), 'مشاركة الصوت', () => unawaited(_togglePhoneAudioSharing()), enabled: _client.micOn),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Builder(
-            builder: (fmtContext) => Tooltip(
-              message: 'نمط الخط',
-              child: InkWell(
-                onTap: () => unawaited(_desktopFormatMenu(fmtContext)),
-                child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6E6E6),
-                    border: Border.all(color: const Color(0xFFB5B5B5)),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    textDirection: TextDirection.ltr,
-                    children: [
-                      Icon(Icons.format_quote, size: 22, color: Color(0xFF2F7CC4)),
-                      Icon(Icons.arrow_drop_down, size: 18, color: Color(0xFF666666)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
+          Row(
+            textDirection: TextDirection.ltr,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
           Expanded(
             child: Container(
               height: 34,
@@ -3515,54 +3494,54 @@ class _HomePageState extends State<HomePage>
               ),
             ),
           ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  /// زر الخط (▾) بصف السمايل: «نمط الخط ولونه» و«رفع صورة» و«التقاط
-  /// صورة» (v6.59.61 — «ارسال صورة / المزيد» انحذف بطلب المستخدم). الصور
-  /// تروح للعام، أو للخاص إذا تبويب خاص مفتوح.
-  Future<void> _desktopFormatMenu(BuildContext anchorContext) async {
-    final imagesOff = _client.roomSettings['allowImages'] == false;
-    final value = await showRefMenu<String>(
-      context,
-      anchorRect: refGlobalRectOf(anchorContext),
-      align: RefMenuAlign.start,
-      entries: [
-        const RefMenuEntry('style', 'نمط الخط ولونه'),
-        RefMenuEntry('image', 'رفع صورة', enabled: !imagesOff),
-        RefMenuEntry('snapshot', 'التقاط صورة', enabled: !imagesOff),
-        // 6.59.84 «نسخة الويب ماكو خيار مشاركة»: نسخة الويب العريضة تستعمل
-        // شكل الحاسبة، والحاسبة تشارك لحالها لمن تصعد — فالويب ما جان بي
-        // زر. هسه: مشاركة صوت تبويب/شاشة من المتصفح.
-        if (kIsWeb)
-          RefMenuEntry(
-            'phone-audio',
-            _client.phoneAudioSharing ? 'إيقاف مشاركة الصوت' : 'مشاركة الصوت',
-            enabled: _client.micOn,
-          ),
+  Future<void> _pasteDesktopText(String tab) async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      if (!mounted || !_client.joined || DesktopDmTabs.i.selected != tab) return;
+      if (tab.isEmpty ? _client.stoppedChat : desktopDmTargets[tab]?.blockedReason() != null) return;
+      final text = data?.text;
+      if (text == null || text.isEmpty) return;
+      final current = _chatInput.value;
+      final start = current.selection.isValid ? current.selection.start : current.text.length;
+      final end = current.selection.isValid ? current.selection.end : current.text.length;
+      final inserted = text.replaceAll(RegExp(r'[\r\n]+'), ' ');
+      final next = current.text.replaceRange(start, end, inserted);
+      _chatInput.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start + inserted.length));
+      _chatFocus.requestFocus();
+    } catch (_) {}
+  }
+
+  void _desktopPickImage(String tab) {
+    if (_client.roomSettings['allowImages'] == false) return;
+    if (tab.isNotEmpty) {
+      final target = desktopDmTargets[tab];
+      if (target != null && target.blockedReason() == null) target.image(false);
+    } else if (!_client.stoppedChat) {
+      unawaited(_pickRoomImage(source: ImageSource.gallery));
+    }
+  }
+
+  Future<void> _confirmDesktopClear() async {
+    final room = _client.roomId;
+    final confirm = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('مسح النص للجميع'),
+      content: const Text('مسح رسائل العام لدى جميع الموجودين في الغرفة؟'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('مسح')),
       ],
-    );
-    if (!mounted || value == null) return;
-    if (value == 'style') {
-      unawaited(_showProfileSettings());
-      return;
-    }
-    if (value == 'phone-audio') {
-      unawaited(_togglePhoneAudioSharing());
-      return;
-    }
-    final camera = value == 'snapshot';
-    final dmId = DesktopDmTabs.i.selected;
-    if (dmId.isNotEmpty) {
-      desktopDmTargets[dmId]?.image(camera);
-    } else {
-      unawaited(
-        _pickRoomImage(
-          source: camera ? ImageSource.camera : ImageSource.gallery,
-        ),
-      );
+    ));
+    if (confirm == true && mounted && _client.joined && room == _client.roomId &&
+        DesktopDmTabs.i.selected.isEmpty && _client.canModerate &&
+        _client.roomPermission('clear', legacyFallback: true)) {
+      _client.clearRoomChatForAll();
     }
   }
 
@@ -3883,6 +3862,7 @@ class _HomePageState extends State<HomePage>
           active: _client.deafened,
           tooltip: _client.deafened ? 'تشغيل صوت الغرفة' : 'كتم سماع الغرفة',
         ),
+        _DesktopAudioMeters(client: _client),
         Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -10498,4 +10478,93 @@ class _AvatarPicker extends StatelessWidget {
       }).toList(),
     );
   }
+}
+
+
+class _RoyalEntryBanner extends StatelessWidget {
+  const _RoyalEntryBanner({super.key, required this.name});
+  final String name;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween<double>(begin: 0.0, end: 1.0),
+    duration: const Duration(milliseconds: 650),
+    curve: Curves.easeOutCubic,
+    builder: (context, value, child) => Opacity(
+      opacity: value, child: Transform.scale(scale: 0.87 + value * 0.13, child: child),
+    ),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [
+          Color(0xFF392407), Color(0xFFB78423), Color(0xFFFFE6A0),
+          Color(0xFFB78423), Color(0xFF392407),
+        ]),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFFF1B9), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0xCCDAAB43), blurRadius: 22, spreadRadius: 1)],
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(color: const Color(0xFF211604), borderRadius: BorderRadius.circular(10)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('✦  👑  ✦', style: TextStyle(fontSize: 30, color: Color(0xFFFFDA71))),
+          const Text('دخـــول مــــلــكــي', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFFFE6A0))),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _DesktopAudioMeters extends StatefulWidget {
+  const _DesktopAudioMeters({required this.client});
+  final VoiceClient client;
+  @override
+  State<_DesktopAudioMeters> createState() => _DesktopAudioMetersState();
+}
+class _DesktopAudioMetersState extends State<_DesktopAudioMeters> {
+  Timer? _timer;
+  bool _sampling = false;
+  double _mic = 0.0, _speaker = 0.0;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => unawaited(_sample()));
+  }
+  Future<void> _sample() async {
+    if (_sampling || !mounted) return;
+    _sampling = true;
+    try {
+      final levels = await widget.client.sampleDesktopAudioLevels();
+      if (!mounted) return;
+      setState(() { _mic = levels.$1; _speaker = levels.$2; });
+    } finally { _sampling = false; }
+  }
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+  Widget meter(String label, double value) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(mainAxisSize: MainAxisSize.min, children: List.generate(6, (i) => Container(
+        width: 4, height: 7.0 + i * 3, margin: const EdgeInsets.symmetric(horizontal: 1),
+        decoration: BoxDecoration(
+          color: math.sqrt(value) * 6 > i ? const Color(0xFFD1D4D6) : const Color(0xFF526267),
+          borderRadius: BorderRadius.circular(1),
+        ),
+      ))),
+      Text(label, style: const TextStyle(fontSize: 9, color: Color(0xFFD1D4D6))),
+    ],
+  );
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 3),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Tooltip(message: 'مستوى المايك', child: meter('مايك', _mic)),
+      const SizedBox(width: 5),
+      Tooltip(message: 'مستوى الصوت المستقبَل', child: meter('صوت', _speaker)),
+    ]),
+  );
 }
