@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'build_safe_callback.dart';
 import 'keep_alive.dart';
 import 'gm3tna_brand.dart';
+import 'desktop_flag.dart';
 
 const Color defaultRoomBarColor = gm3tnaTeal;
 const Color defaultProgramColor = gm3tnaTeal;
@@ -54,6 +55,26 @@ int _opaqueColorValue(Object? value, int fallback) {
   return parsed;
 }
 
+// Android retains the legacy palette; Windows has a separate persisted palette.
+const windowsRoomColorDefaults = <String, int>{
+  'frame': 0xFF143E45,
+  'bar': 0xFF27565B,
+  'uiText': 0xFFFFFFFF,
+  'chat': 0xFFFFFFFF,
+  'chatText': 0xFF111827,
+  'composer': 0xFFFFFFFF,
+  'composerText': 0xFF111827,
+};
+
+Map<String, int> windowsRoomColors(Map<String, dynamic> settings) {
+  final raw = settings['windowsRoomColors'];
+  final colors = raw is Map ? raw : const <Object?, Object?>{};
+  return {
+    for (final entry in windowsRoomColorDefaults.entries)
+      entry.key: _opaqueColorValue(colors[entry.key], entry.value),
+  };
+}
+
 class RoomTheme {
   static RoomTheme watch(BuildContext context) =>
       context
@@ -67,17 +88,48 @@ class RoomTheme {
     this.chatColor = defaultRoomChatColor,
     this.highlightColor = defaultRoomHighlightColor,
     this.isRoomActive = false,
+    this.frameColor,
+    this.interfaceTextColor,
+    this.chatTextColor,
+    this.composerColor,
+    this.composerTextColor,
   });
 
   final Color barColor;
   final Color chatColor;
   final Color highlightColor;
   final bool isRoomActive;
+  final Color? frameColor;
+  final Color? interfaceTextColor;
+  final Color? chatTextColor;
+  final Color? composerColor;
+  final Color? composerTextColor;
+
+  // Respect an explicitly selected personal message color.
+  Color messageTextColor(int personalColor) => personalColor == 0xFF111827
+      ? (chatTextColor ?? Color(personalColor)) : Color(personalColor);
+  Color inputTextColor(int personalColor) => personalColor == 0xFF111827
+      ? (composerTextColor ?? Color(personalColor)) : Color(personalColor);
 
   factory RoomTheme.fromSettings(
     Map<String, dynamic> settings, {
     bool isRoomActive = false,
+    bool? forDesktop,
   }) {
+    if (forDesktop ?? roohDesktop) {
+      final colors = windowsRoomColors(settings);
+      Color value(String key) => Color(colors[key]!);
+      return RoomTheme(
+        barColor: value('bar'),
+        chatColor: value('chat'),
+        frameColor: value('frame'),
+        interfaceTextColor: value('uiText'),
+        chatTextColor: value('chatText'),
+        composerColor: value('composer'),
+        composerTextColor: value('composerText'),
+        isRoomActive: isRoomActive,
+      );
+    }
     final raw = settings['roomColors'];
     final colors = raw is Map ? raw : const <Object?, Object?>{};
     return RoomTheme(
@@ -102,6 +154,11 @@ class RoomTheme {
     chatColor: chatColor,
     highlightColor: highlightColor,
     isRoomActive: isRoomActive ?? this.isRoomActive,
+    frameColor: frameColor,
+    interfaceTextColor: interfaceTextColor,
+    chatTextColor: chatTextColor,
+    composerColor: composerColor,
+    composerTextColor: composerTextColor,
   );
 
   Map<String, int> toSettingsMap() => <String, int>{
@@ -110,9 +167,9 @@ class RoomTheme {
     'highlight': highlightColor.toARGB32(),
   };
 
-  Color get barTextColor => barIconBrightness == Brightness.light
+  Color get barTextColor => interfaceTextColor ?? (barIconBrightness == Brightness.light
       ? Colors.white
-      : const Color(0xFF171717);
+      : const Color(0xFF171717));
 
   // مثل المرجع: الصفحات (العام، الخاص، القوائم) بيضة — اللون بس للأشرطة.
   Color get pageColor => chatColor;
@@ -129,9 +186,9 @@ class RoomTheme {
   Color get roomMenuSurfaceColor =>
       Color.alphaBlend(barColor.withValues(alpha: 0.15), Colors.white);
   Color get actionColor => controlSurfaceColor;
-  Color get actionTextColor => interfaceColor.computeLuminance() < 0.36
+  Color get actionTextColor => interfaceTextColor ?? (interfaceColor.computeLuminance() < 0.36
       ? Colors.white
-      : const Color(0xFF171717);
+      : const Color(0xFF171717));
   Color textColorOnSurface(Color surface) => surface.computeLuminance() < 0.36
       ? Colors.white
       : const Color(0xFF171717);
@@ -167,10 +224,16 @@ class RoomTheme {
       other.barColor == barColor &&
       other.chatColor == chatColor &&
       other.highlightColor == highlightColor &&
+      other.frameColor == frameColor &&
+      other.interfaceTextColor == interfaceTextColor &&
+      other.chatTextColor == chatTextColor &&
+      other.composerColor == composerColor &&
+      other.composerTextColor == composerTextColor &&
       other.isRoomActive == isRoomActive;
   @override
   int get hashCode =>
-      Object.hash(barColor, chatColor, highlightColor, isRoomActive);
+      Object.hash(barColor, chatColor, highlightColor, isRoomActive,
+          frameColor, interfaceTextColor, chatTextColor, composerColor, composerTextColor);
 
   Color get contactBarColor => interfaceColor;
 
