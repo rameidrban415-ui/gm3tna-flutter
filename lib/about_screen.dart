@@ -11,7 +11,7 @@ import 'i18n.dart';
 /// رقم النسخة اللي يطلع بصفحة «عن البرنامج».
 const String kAppVersionLabel = '6.59.86';
 const String kWindowsVersionLabel = String.fromEnvironment(
-  'GM3TNA_WINDOWS_VERSION', defaultValue: '6.59.89',
+  'GM3TNA_WINDOWS_VERSION', defaultValue: '6.59.90',
 );
 
 /// صفحة «عن البرنامج» بنفس ترتيب المرجع: شريط بلون البرنامج وسهم رجوع،
