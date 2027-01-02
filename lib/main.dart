@@ -1850,12 +1850,12 @@ class _HomePageState extends State<HomePage>
     if (!roohDesktop || !roohCustomFrame) return child;
     // مقاسات الصورة: حافة غامقة 1، وردي 6، حافة غامقة 1 (8 بالمجموع)، وفوك
     // شريط العنوان الوردي 28.
-    const edge = Color(0xFFA2537E);
+    const edge = Color(0xFF9ABABD);
     return ValueListenableBuilder<bool>(
       valueListenable: roohWindowMaximized,
       builder: (context, maximized, inner) => Container(
         decoration: BoxDecoration(
-          color: kRoohDesktopFrame,
+          color: _kDesktopShell,
           border: maximized ? null : Border.all(color: edge),
         ),
         child: Column(
@@ -1865,7 +1865,7 @@ class _HomePageState extends State<HomePage>
               child: Padding(
                 padding: maximized
                     ? EdgeInsets.zero
-                    : const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                    : const EdgeInsets.fromLTRB(2, 0, 2, 2),
                 child: DecoratedBox(
                   decoration: maximized
                       ? const BoxDecoration()
@@ -1892,32 +1892,32 @@ class _HomePageState extends State<HomePage>
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            height: 28,
-            color: kRoohDesktopFrame,
+            height: 40,
+            color: _kDesktopShell,
             child: Row(
               textDirection: TextDirection.ltr,
               children: [
                 Expanded(
                   child: DesktopCaption(
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 4),
+                      padding: const EdgeInsets.only(left: 10),
                       child: Row(
                         textDirection: TextDirection.ltr,
                         children: [
                           Image.asset(
-                            'assets/reference_icons/logo256.png',
-                            width: 22,
-                            height: 22,
-                            filterQuality: FilterQuality.medium,
+                            'assets/gm3tna_logo.png',
+                            width: 29,
+                            height: 29,
+                            filterQuality: FilterQuality.high,
                           ),
                           const SizedBox(width: 6),
                           const Text(
                             gm3tnaHomeTitle,
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: _kDesktopGold,
                             ),
                           ),
                         ],
@@ -2803,6 +2803,8 @@ class _HomePageState extends State<HomePage>
     final roomTheme = RoomTheme.fromSettings(_client.roomSettings);
     final offline = _client.wantsRoomSession && _client.status != LinkStatus.online;
     final me = _client.memberById(_client.selfId);
+    final micDisplay = _micInfoDisplay();
+    final currentSpeaker = micDisplay.title == kMicFreeTitle ? 'لا يوجد متحدث' : micDisplay.title;
     const bar = _kDesktopShell;
     const barText = Colors.white;
     const gap = 8.0;
@@ -2865,17 +2867,29 @@ class _HomePageState extends State<HomePage>
                     textDirection: TextDirection.ltr,
                     children: [
                       const SizedBox(width: 6),
-                      TextButton(
-                        onPressed: () => unawaited(_savePublicChat()),
-                        child: const Text('حفظ المحادثة', style: TextStyle(color: barText)),
-                      ),
+                      Builder(builder: (menuContext) => TextButton(
+                        onPressed: () async {
+                          final selected = await showRefMenu<String>(
+                            context, anchorRect: refGlobalRectOf(menuContext),
+                            align: RefMenuAlign.start,
+                            entries: const [
+                              RefMenuEntry('save', 'حفظ المحادثة'),
+                              RefMenuEntry('leave', 'خروج من الغرفة'),
+                            ],
+                          );
+                          if (!mounted) return;
+                          if (selected == 'save') await _savePublicChat();
+                          if (selected == 'leave') await _leaveRoomToExplore();
+                        },
+                        child: const Text('ملف', style: TextStyle(color: barText)),
+                      )),
                       Builder(builder: (menuContext) => TextButton(
                         onPressed: () => unawaited(_desktopSelfMenu(menuContext)),
                         child: const Text('خيارات', style: TextStyle(color: barText)),
                       )),
                       TextButton(
                         onPressed: () => unawaited(showDesktopAbout(context)),
-                        child: const Text('معلومات', style: TextStyle(color: barText)),
+                        child: const Text('مساعدة', style: TextStyle(color: barText)),
                       ),
                     ],
                   ),
@@ -3071,17 +3085,18 @@ class _HomePageState extends State<HomePage>
                       children: [
                         const Icon(Icons.people_outline, color: _kDesktopGold, size: 16),
                         const SizedBox(width: 5),
-                        Text('المتواجدون: '+_client.members.length.toString(),
+                        Text('عدد المتصلين: '+_client.members.length.toString(),
                           style: const TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
-                        Text('المستخدم: '+(me?.name ?? ''),
+                        Text('اسم المستخدم: '+(me?.name ?? _client.myName),
                           style: const TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
-                        Text('المتحدث: '+(_client.micHolderName.isEmpty
-                            ? 'المايك متاح' : _client.micHolderName),
+                        const Icon(Icons.mic_none, color: _kDesktopGold, size: 16),
+                        const SizedBox(width: 5),
+                        Text('المتحدث الآن: '+currentSpeaker,
                           style: const TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
-                        Text('الغرفة: '+_client.roomName,
+                        Text('اسم الروم: '+_client.roomName,
                           style: const TextStyle(color: barText, fontSize: 12)),
                       ],
                     ),
@@ -3403,7 +3418,10 @@ class _HomePageState extends State<HomePage>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
+          Row(
+            textDirection: TextDirection.ltr,
+            children: [
+              Expanded(child:           SizedBox(
             height: 36,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -3421,6 +3439,17 @@ class _HomePageState extends State<HomePage>
                 ],
               ),
             ),
+          )),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'إرسال الرسالة',
+                child: TextButton.icon(
+                  onPressed: stopped ? null : _sendChat,
+                  icon: const Icon(Icons.send_rounded, size: 17, color: Color(0xFFE8C477)),
+                  label: const Text('إرسال', style: TextStyle(color: Colors.white)),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           Row(
@@ -3468,17 +3497,6 @@ class _HomePageState extends State<HomePage>
                   disabledBorder: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _stoppedLook(
-            stopped,
-            Tooltip(
-              message: 'ارسال',
-              child: InkWell(
-                onTap: _sendChat,
-                child: const _RoomPngIcon('send', size: 38),
               ),
             ),
           ),
