@@ -2795,54 +2795,196 @@ class _HomePageState extends State<HomePage>
    * («الجميع» + كل خاص بتبويب)، وتحت: «تحدث» و«كتم» والوقت والكامرا تحت
    * الأعضاء، والكتابة تحت العام. كلك يمين على العضو أو الرسالة يفتح
    * خياراتها. كل الأزرار تستعمل نفس دوال الهاتف. */
-  static const double _kDesktopMembersWidth = 410;
-  static const Color _kDesktopPanelLine = Color(0xFF9A6A55);
+  static const Color _kDesktopPanelLine = Color(0xFF9ABABD);
+  static const Color _kDesktopShell = Color(0xFF143E45);
+  static const Color _kDesktopGold = Color(0xFFE8C477);
 
   Widget _desktopRoom() {
     final roomTheme = RoomTheme.fromSettings(_client.roomSettings);
     final offline = _client.wantsRoomSession && _client.status != LinkStatus.online;
     final me = _client.memberById(_client.selfId);
-    final bar = roomTheme.barColor;
-    final barText = roomTheme.barTextColor;
-    final titleColor = Color.alphaBlend(const Color(0x14000000), bar);
+    const bar = _kDesktopShell;
+    const barText = Colors.white;
+    const gap = 8.0;
     return DesktopWindowBorder(
-      color: titleColor,
-      child: ColoredBox(
       color: bar,
-      child: Column(
-        children: [
-          // ═══ شريط العنوان (الصورة 13): شعار البرنامج واسم الغرفة، ويمين
-          // أزرار النافذة وتحتها عدد المتواجدين. السحب منه يحرك النافذة.
-          Container(
-            color: titleColor,
-            height: roohCustomFrame ? 40 : 34,
-            padding: const EdgeInsets.only(left: 8),
-            child: Row(
-              textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: bar,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final membersWidth = (constraints.maxWidth * .29).clamp(410.0, 480.0).toDouble();
+            BoxDecoration panel(Color color) => BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _kDesktopPanelLine),
+            );
+            return Column(
               children: [
-                Expanded(
-                  child: DesktopCaption(
+                Container(
+                  height: roohCustomFrame ? 42 : 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    textDirection: TextDirection.ltr,
+                    children: [
+                      Expanded(
+                        child: DesktopCaption(
+                          child: Row(
+                            textDirection: TextDirection.ltr,
+                            children: [
+                              Image.asset('assets/gm3tna_logo.png', width: 29, height: 29,
+                                  filterQuality: FilterQuality.high),
+                              const SizedBox(width: 8),
+                              const Text('Gm3tna.Chat', style: TextStyle(
+                                  color: _kDesktopGold, fontSize: 14, fontWeight: FontWeight.w800)),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(_client.roomName, maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.rtl,
+                                  textAlign: TextAlign.left,
+                                  style: const TextStyle(color: barText, fontSize: 14,
+                                      fontWeight: FontWeight.w700)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      DesktopWindowButtons(color: barText, height: 26,
+                        onClose: () => unawaited(_leaveRoomToExplore())),
+                    ],
+                  ),
+                ),
+                Container(
+                  height: 36,
+                  margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF22555B),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Row(
+                    textDirection: TextDirection.ltr,
+                    children: [
+                      const SizedBox(width: 6),
+                      TextButton(
+                        onPressed: () => unawaited(_savePublicChat()),
+                        child: const Text('حفظ المحادثة', style: TextStyle(color: barText)),
+                      ),
+                      Builder(builder: (menuContext) => TextButton(
+                        onPressed: () => unawaited(_desktopSelfMenu(menuContext)),
+                        child: const Text('خيارات', style: TextStyle(color: barText)),
+                      )),
+                      TextButton(
+                        onPressed: () => unawaited(showDesktopAbout(context)),
+                        child: const Text('معلومات', style: TextStyle(color: barText)),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: SizedBox(
+                    key: _roomHeaderKey,
+                    height: 50,
                     child: Row(
                       textDirection: TextDirection.ltr,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Image.asset(
-                          'assets/reference_icons/logo256.png',
-                          width: 30,
-                          height: 30,
-                          filterQuality: FilterQuality.medium,
+                        Container(
+                          width: membersWidth,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          decoration: panel(const Color(0xFF27565B)),
+                          child: Row(
+                            textDirection: TextDirection.ltr,
+                            children: [
+                              Builder(
+                                builder: (selfContext) => InkWell(
+                                  onTap: () => unawaited(_desktopSelfMenu(selfContext)),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    textDirection: TextDirection.ltr,
+                                    children: [
+                                      ClipOval(child: avatarVisual(me?.avatar ?? _avatar, size: 30)),
+                                      const SizedBox(width: 6),
+                                      const Text('أنا', style: TextStyle(
+                                          fontSize: 14, fontWeight: FontWeight.w700, color: barText)),
+                                      const Icon(Icons.arrow_drop_down, size: 20, color: barText),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              ValueListenableBuilder<Member?>(
+                                valueListenable: desktopSelectedMember,
+                                builder: (context, _, _) => Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  textDirection: TextDirection.ltr,
+                                  children: _desktopModeratorTools(),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: gap),
                         Expanded(
-                          child: Text(
-                            _client.roomName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.left,
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: barText,
+                          child: Container(
+                            decoration: panel(const Color(0xFF27565B)),
+                            clipBehavior: Clip.antiAlias,
+                            alignment: Alignment.bottomLeft,
+                            padding: const EdgeInsets.fromLTRB(5, 4, 5, 0),
+                            child: _desktopTabStrip(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (offline)
+                  Container(
+                    width: double.infinity,
+                    color: const Color(0xFFF59E0B),
+                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 12),
+                    child: const Text('يتم إعادة الاتصال...', textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: 12.5,
+                          fontWeight: FontWeight.w800)),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                    child: Row(
+                      textDirection: TextDirection.ltr,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: membersWidth,
+                          decoration: panel(Colors.white),
+                          clipBehavior: Clip.antiAlias,
+                          child: _membersBodyCached,
+                        ),
+                        const SizedBox(width: gap),
+                        Expanded(
+                          child: Container(
+                            decoration: panel(roomTheme.chatColor),
+                            clipBehavior: Clip.antiAlias,
+                            child: TextFieldTapRegion(
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(child: _desktopTabBody()),
+                                  Positioned(left: 8, top: 8, child: CameraStrip(client: _client)),
+                                  if (_emojiOpen)
+                                    Positioned(
+                                      left: 6, bottom: 4, width: 372, height: 282,
+                                      child: Material(
+                                        elevation: 8,
+                                        clipBehavior: Clip.antiAlias,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                          side: const BorderSide(color: _kDesktopPanelLine),
+                                        ),
+                                        child: _EmojiKeyboard(height: 282, onPick: _insertEmoji),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -2850,262 +2992,106 @@ class _HomePageState extends State<HomePage>
                     ),
                   ),
                 ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    DesktopWindowButtons(
-                      color: barText,
-                      height: 20,
-                      onClose: () => unawaited(_leaveRoomToExplore()),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        textDirection: TextDirection.ltr,
-                        children: [
-                          Opacity(
-                            opacity: 0.75,
-                            child: Image.asset(
-                              'assets/room_icons/users_gray.png',
-                              width: 16,
-                              height: 16,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            '${_client.members.length}',
-                            style: TextStyle(fontSize: 11.5, color: barText),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          // ═══ الشريط الثاني: «أنا ▾» وأدوات المشرف فوك الأعضاء، والتبويبات فوك العام.
-          Container(
-            key: _roomHeaderKey,
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              textDirection: TextDirection.ltr,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
                 Container(
-                  width: _kDesktopMembersWidth,
-                  decoration: const BoxDecoration(
-                    border: Border(
-                      left: BorderSide(color: _kDesktopPanelLine),
-                      top: BorderSide(color: _kDesktopPanelLine),
-                      right: BorderSide(color: _kDesktopPanelLine),
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    textDirection: TextDirection.ltr,
-                    children: [
-                      Builder(
-                        builder: (selfContext) => InkWell(
-                          onTap: () => unawaited(_desktopSelfMenu(selfContext)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              textDirection: TextDirection.ltr,
-                              children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  clipBehavior: Clip.antiAlias,
-                                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                                  child: avatarVisual(me?.avatar ?? _avatar, size: 32),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'أنا',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: barText,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Icon(Icons.arrow_drop_down, size: 22, color: barText),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      ValueListenableBuilder<Member?>(
-                        valueListenable: desktopSelectedMember,
-                        builder: (context, _, _) => Row(
-                          mainAxisSize: MainAxisSize.min,
-                          textDirection: TextDirection.ltr,
-                          children: _desktopModeratorTools(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 2),
-                Expanded(
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        left: BorderSide(color: _kDesktopPanelLine),
-                        top: BorderSide(color: _kDesktopPanelLine),
-                        right: BorderSide(color: _kDesktopPanelLine),
-                      ),
-                    ),
-                    alignment: Alignment.bottomLeft,
-                    child: _desktopTabStrip(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (offline)
-            Container(
-              width: double.infinity,
-              color: const Color(0xFFF59E0B),
-              padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 12),
-              child: const Text(
-                'يتم إعادة الاتصال...',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          // ═══ الأعضاء يسار والعام/الخاص يمين، كل واحد بإطاره.
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Row(
-                textDirection: TextDirection.ltr,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: _kDesktopMembersWidth,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: _kDesktopPanelLine),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _membersBodyCached,
-                  ),
-                  const SizedBox(width: 2),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: roomTheme.chatColor,
-                        border: Border.all(color: _kDesktopPanelLine),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: TextFieldTapRegion(
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(child: _desktopTabBody()),
-                                  // Capture27: نافذة كامرتي عائمة فوك العام.
-                                  Positioned(
-                                    left: 8,
-                                    top: 8,
-                                    child: CameraStrip(client: _client),
-                                  ),
-                                  // الصور 14–17: لوحة السمايلات يسار تحت.
-                                  if (_emojiOpen)
-                                    Positioned(
-                                      left: 6,
-                                      bottom: 4,
-                                      width: 372,
-                                      height: 282,
-                                      child: Material(
-                                        elevation: 8,
+                  key: _composerKey,
+                  padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+                  child: TextFieldTapRegion(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_client.phoneAudioSharing) _shareVolumeBar(),
+                        SizedBox(
+                          height: 116,
+                          child: Row(
+                            textDirection: TextDirection.ltr,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                width: membersWidth,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: Container(
+                                        decoration: panel(const Color(0xFF27565B)),
                                         clipBehavior: Clip.antiAlias,
-                                        shape: const RoundedRectangleBorder(
-                                          side: BorderSide(color: Color(0xFF9A6A55)),
-                                        ),
-                                        child: _EmojiKeyboard(
-                                          height: 282,
-                                          onPick: _insertEmoji,
-                                        ),
+                                        child: _desktopMicControls(barText),
                                       ),
                                     ),
-                                ],
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      height: 56,
+                                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF102B30),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: _kDesktopGold),
+                                      ),
+                                      child: Row(
+                                        textDirection: TextDirection.ltr,
+                                        children: [
+                                          Image.asset('assets/gm3tna_logo.png', width: 43, height: 43,
+                                            filterQuality: FilterQuality.high),
+                                          const SizedBox(width: 12),
+                                          const Expanded(
+                                            child: Text('جمعتنا الصوتي',
+                                              textAlign: TextAlign.center,
+                                              textDirection: TextDirection.rtl,
+                                              style: TextStyle(color: _kDesktopGold,
+                                                  fontSize: 21, fontWeight: FontWeight.w800)),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: gap),
+                              Expanded(
+                                child: Container(
+                                  decoration: panel(const Color(0xFF27565B)),
+                                  child: _desktopComposer(),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          // ═══ تحت: «تحدث» «كتم» الوقت الكامرا | السمايل، الخط، الكتابة، الإرسال.
-          Container(
-            key: _composerKey,
-            padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-            child: TextFieldTapRegion(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_client.phoneAudioSharing) _shareVolumeBar(),
-                  // ⚠️ ارتفاع ثابت: صف «stretch» بعمود بلا ارتفاع محدد جان
-                  // يخلي الغرفة كلها بيضة بالحاسبة.
-                  SizedBox(
-                    height: 94,
+                ),
+                SizedBox(
+                  height: 29,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
-                    textDirection: TextDirection.ltr,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        width: _kDesktopMembersWidth,
-                        height: 94,
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            left: BorderSide(color: _kDesktopPanelLine),
-                            bottom: BorderSide(color: _kDesktopPanelLine),
-                            right: BorderSide(color: _kDesktopPanelLine),
-                          ),
-                        ),
-                        child: _desktopMicControls(barText),
-                      ),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              left: BorderSide(color: _kDesktopPanelLine),
-                              bottom: BorderSide(color: _kDesktopPanelLine),
-                              right: BorderSide(color: _kDesktopPanelLine),
-                            ),
-                          ),
-                          child: _desktopComposer(),
-                        ),
-                      ),
-                    ],
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        const Icon(Icons.people_outline, color: _kDesktopGold, size: 16),
+                        const SizedBox(width: 5),
+                        Text('المتواجدون: '+_client.members.length.toString(),
+                          style: const TextStyle(color: barText, fontSize: 12)),
+                        const SizedBox(width: 18),
+                        Text('المستخدم: '+(me?.name ?? ''),
+                          style: const TextStyle(color: barText, fontSize: 12)),
+                        const SizedBox(width: 18),
+                        Text('المتحدث: '+(_client.micHolderName.isEmpty
+                            ? 'المايك متاح' : _client.micHolderName),
+                          style: const TextStyle(color: barText, fontSize: 12)),
+                        const SizedBox(width: 18),
+                        Text('الغرفة: '+_client.roomName,
+                          style: const TextStyle(color: barText, fontSize: 12)),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-        ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
-    ),
     );
   }
 
@@ -3412,7 +3398,7 @@ class _HomePageState extends State<HomePage>
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3436,18 +3422,20 @@ class _HomePageState extends State<HomePage>
               ),
             ),
           ),
+          const SizedBox(height: 6),
           Row(
             textDirection: TextDirection.ltr,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
           Expanded(
             child: Container(
-              height: 34,
+              height: 49,
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border.all(color: const Color(0xFFABABAB)),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: _kDesktopPanelLine),
               ),
               // «مربع الكتابة، الكتابة دتصير يمنة — مفروض يسرة»: مثل Lgana
               // الكتابة تبدي من اليسار (الحروف العربية تنكتب بشكلها الطبيعي).
@@ -3469,7 +3457,7 @@ class _HomePageState extends State<HomePage>
                       ? (dmBlocked ?? '')
                       : stopped
                       ? 'تم ايقافك'
-                      : '',
+                      : 'اكتب رسالة...',
                   hintTextDirection: TextDirection.rtl,
                   hintStyle: const TextStyle(fontSize: 15, color: kTextFaint),
                   filled: false,
@@ -3574,15 +3562,16 @@ class _HomePageState extends State<HomePage>
           // كلك الوسط يسكّر التبويب (مثل المتصفح).
           onTertiaryTapUp: closable && id.isNotEmpty ? (_) => tabs.close(id) : null,
           child: Container(
-            margin: const EdgeInsets.only(right: 1),
+            margin: const EdgeInsets.only(right: 4),
             padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
-            constraints: const BoxConstraints(maxWidth: 180, minHeight: 46),
+            constraints: const BoxConstraints(maxWidth: 180, minHeight: 40),
             decoration: BoxDecoration(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
               color: blue
                   ? null
                   : selected
-                  ? const Color(0xFFDCEFEB)
-                  : const Color(0xFFB1D5D0),
+                  ? const Color(0xFFEAF4F2)
+                  : const Color(0xFFB5D4D3),
               gradient: blue
                   ? const LinearGradient(
                       begin: Alignment.topCenter,
@@ -3591,7 +3580,7 @@ class _HomePageState extends State<HomePage>
                     )
                   : null,
               border: Border.all(
-                color: blue ? const Color(0xFF1A7FB5) : const Color(0xFFB98FA2),
+                color: blue ? const Color(0xFF1A7FB5) : const Color(0xFF78A8A8),
               ),
             ),
             child: Row(
@@ -3821,7 +3810,7 @@ class _HomePageState extends State<HomePage>
               mainAxisSize: MainAxisSize.min,
               textDirection: TextDirection.ltr,
               children: [
-                Image.asset(asset, width: 38, height: 38, filterQuality: FilterQuality.medium),
+                Image.asset(asset, width: 30, height: 30, filterQuality: FilterQuality.medium),
                 if (label.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   Text(
@@ -3852,7 +3841,7 @@ class _HomePageState extends State<HomePage>
             tooltip: on ? 'كتم المايك' : 'تشغيل المايك',
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 4),
         button(
           _client.deafened
               ? 'assets/reference_icons/muted.png'
@@ -3865,9 +3854,9 @@ class _HomePageState extends State<HomePage>
         _DesktopAudioMeters(client: _client),
         Expanded(
           child: Align(
-            alignment: Alignment.topCenter,
+            alignment: Alignment.center,
             child: Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: EdgeInsets.zero,
               child: ValueListenableBuilder<int>(
                 valueListenable: _client.micClock,
                 builder: (context, _, _) {
