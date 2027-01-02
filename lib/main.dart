@@ -41,6 +41,7 @@ import 'room_theme.dart';
 import 'gm3tna_brand.dart';
 import 'glow_color_picker.dart' show nameGlowShadows, GlowColorPicker;
 import 'moving_name.dart';
+import 'desktop_royal_entry.dart';
 import 'system_arabic_font.dart';
 import 'member_status.dart';
 import 'room_ui_metrics.dart';
@@ -1074,7 +1075,7 @@ class _HomePageState extends State<HomePage>
       _seenRoyalEntry = _client.royalEntryRevision;
       _royalEntryName = _client.royalEntryName;
       _royalEntryTimer?.cancel();
-      _royalEntryTimer = Timer(const Duration(seconds: 5), () {
+      _royalEntryTimer = Timer(Duration(seconds: roohDesktop ? 6 : 5), () {
         if (mounted) setState(() => _royalEntryName = null);
       });
     }
@@ -1758,7 +1759,7 @@ class _HomePageState extends State<HomePage>
             ? Stack(
                 children: [
                   Positioned.fill(child: _room()),
-                  if (_royalEntryName != null)
+                  if (!roohDesktop && _royalEntryName != null)
                     Positioned(
                       top: 42, left: 10, right: 10,
                       child: IgnorePointer(
@@ -2988,6 +2989,19 @@ class _HomePageState extends State<HomePage>
                               child: Stack(
                                 children: [
                                   Positioned.fill(child: _desktopTabBody()),
+                                  if (_royalEntryName != null)
+                                    Positioned.fill(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Align(
+                                          alignment: Alignment.topCenter,
+                                          child: DesktopRoyalEntry(
+                                            key: ValueKey(_seenRoyalEntry),
+                                            name: _royalEntryName!,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   Positioned(left: 8, top: 8, child: CameraStrip(client: _client)),
                                   if (_emojiOpen)
                                     Positioned(
@@ -3090,18 +3104,18 @@ class _HomePageState extends State<HomePage>
                       children: [
                         const Icon(Icons.people_outline, color: _kDesktopGold, size: 16),
                         const SizedBox(width: 5),
-                        Text('عدد المتصلين: '+_client.members.length.toString(),
+                        Text('عدد المتصلين: ${_client.members.length}',
                           style: TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
-                        Text('اسم المستخدم: '+(me?.name ?? _client.myName),
+                        Text('اسم المستخدم: ${me?.name ?? _client.myName}',
                           style: TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
                         const Icon(Icons.mic_none, color: _kDesktopGold, size: 16),
                         const SizedBox(width: 5),
-                        Text('المتحدث الآن: '+currentSpeaker,
+                        Text('المتحدث الآن: $currentSpeaker',
                           style: TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
-                        Text('اسم الروم: '+_client.roomName,
+                        Text('اسم الروم: ${_client.roomName}',
                           style: TextStyle(color: barText, fontSize: 12)),
                       ],
                     ),
@@ -8346,7 +8360,7 @@ class _MemberTile extends StatelessWidget {
                         if (!kIsWeb && Platform.isWindows &&
                             memberMovingNameColors(member).length >= 2)
                           DesktopMovingNameText(
-                            key: ValueKey('desktop-name-'+member.id),
+                            key: ValueKey('desktop-name-${member.id}'),
                             name: member.name,
                             colors: memberMovingNameColors(member),
                             style: TextStyle(
