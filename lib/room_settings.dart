@@ -1088,6 +1088,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
   Map<String, dynamic>? _selectedReport;
   final _androidColorChanges = <String, int>{};
   final _windowsColorChanges = <String, int>{};
+  bool _savingWindowsColors = false;
 
   static const _rankLabels = <String, String>{
     'guest': 'زائر',
@@ -1262,8 +1263,8 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
     return owner.isNotEmpty && widget.client.accountUser == owner;
   }
 
-  void _saveSettings() {
-    if (!widget.client.canManageRoomSettings ||
+  Future<void> _saveSettings() async {
+    if (_savingWindowsColors || !widget.client.canManageRoomSettings ||
         widget.client.roomId != _roomAtOpen) {
       return;
     }
@@ -1288,17 +1289,20 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
     if (_androidColorChanges.isNotEmpty) {
       settings['roomColors'] = Map<String, int>.of(_androidColorChanges);
     }
-    if (_windowsColorChanges.isNotEmpty) {
-      settings['windowsRoomColors'] = Map<String, int>.of(_windowsColorChanges);
+    final windowsChanges = Map<String, int>.of(_windowsColorChanges);
+    final confirmWindows = roohDesktop && windowsChanges.isNotEmpty;
+    if (windowsChanges.isNotEmpty) {
+      settings['windowsRoomColors'] = windowsChanges;
     }
     if (!_canEditMasterPermissions) {
       settings.remove('masterCanAddMaster');
       settings.remove('masterCanEditSettings');
     }
     settings.remove('masterAccount');
+    if (confirmWindows) setState(() => _savingWindowsColors = true);
     widget.client.updateRoomSettings(settings);
     _androidColorChanges.clear();
-    _windowsColorChanges.clear();
+    if (!confirmWindows) _windowsColorChanges.clear();
     roomAppearance.endPreview();
     if ((_timed ? 'timed' : 'open') != widget.client.micMode ||
         _seconds != widget.client.micSeconds) {
@@ -1313,6 +1317,39 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
         note: _note.text.trim(),
         welcome: _welcome.text.trim(),
       );
+    }
+    if (confirmWindows) {
+      // Wait for authoritative room settings, never store a local-only palette.
+      // Keep unsaved edits available for retry if an older server ignores them.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (mounted &&
+          widget.client.roomId == _roomAtOpen &&
+          widget.client.joined &&
+          !windowsRoomColorsConfirmed(widget.client.roomSettings, windowsChanges) &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      if (!mounted) return;
+      final saved = widget.client.roomId == _roomAtOpen &&
+          widget.client.joined &&
+          windowsRoomColorsConfirmed(widget.client.roomSettings, windowsChanges);
+      setState(() {
+        _savingWindowsColors = false;
+        if (saved) {
+          for (final entry in windowsChanges.entries) {
+            if (_windowsColorChanges[entry.key] == entry.value) {
+              _windowsColorChanges.remove(entry.key);
+            }
+          }
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(saved
+            ? 'تم حفظ ألوان ويندوز'
+            : 'لم يؤكد السيرفر حفظ ألوان ويندوز. حاول مرة أخرى بعد تحديث السيرفر.'),
+        duration: const Duration(seconds: 3),
+      ));
+      return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -1581,7 +1618,9 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
       textDirection: TextDirection.ltr,
       children: [
         const Spacer(),
-        _cpButton(cp, 'cp_save', 'حفظ الاعدادات', _saveSettings),
+        _cpButton(cp, 'cp_save',
+            _savingWindowsColors ? 'جاري الحفظ...' : 'حفظ الاعدادات',
+            _savingWindowsColors ? null : _saveSettings),
         const SizedBox(width: 20),
       ],
     ),

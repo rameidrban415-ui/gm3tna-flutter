@@ -3,6 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooh_voice/room_theme.dart';
 
 void main() {
+  test('Windows color save requires the server to return each changed value', () {
+    const expected = {'bar': 0xFF27565B, 'frame': 0xFF234567};
+    expect(windowsRoomColorsConfirmed({}, expected), isFalse);
+    expect(windowsRoomColorsConfirmed({'windowsRoomColors': {'bar': 0xFF27565B}}, expected), isFalse);
+    expect(windowsRoomColorsConfirmed({'windowsRoomColors': {
+      'bar': 0xFF27565B, 'frame': 0xFF234568,
+    }}, expected), isFalse);
+    expect(windowsRoomColorsConfirmed({'windowsRoomColors': {
+      ...expected, 'chat': 0xFFFFFFFF,
+    }}, expected), isTrue);
+    expect(windowsRoomColorsConfirmed({'windowsRoomColors': {}}, {}), isFalse);
+  });
   test('Windows and Android colors are independent', () {
     final settings = <String, dynamic>{
       'roomColors': {'bar': 0xFFB23456, 'chat': 0xFFFFFFFF},

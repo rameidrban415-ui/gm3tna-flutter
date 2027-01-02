@@ -75,6 +75,16 @@ Map<String, int> windowsRoomColors(Map<String, dynamic> settings) {
   };
 }
 
+/// A missing server palette is not confirmation, even if the defaults match.
+bool windowsRoomColorsConfirmed(
+  Map<String, dynamic> settings, Map<String, int> expected,
+) {
+  final raw = settings['windowsRoomColors'];
+  return raw is Map && expected.isNotEmpty &&
+      expected.entries.every((entry) =>
+          raw[entry.key] is int && raw[entry.key] == entry.value);
+}
+
 class RoomTheme {
   static RoomTheme watch(BuildContext context) =>
       context
