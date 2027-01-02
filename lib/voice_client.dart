@@ -4974,23 +4974,27 @@ class VoiceClient extends ChangeNotifier {
     }
     _note('openMicrophone: echoGuard=$echoGuard');
     _micEchoGuard = echoGuard;
+    // Windows mic gain is independent from the unprocessed system-audio capture.
+    final windowsMicGain = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
     final attempts = <Map<String, dynamic>>[
       {
         'audio': <String, dynamic>{
           'echoCancellation': echoGuard,
           // بلا سماعة: كاتم الضوضاء يشيل بقايا الصدى اللي يفلت من الإلغاء.
           'noiseSuppression': echoGuard,
-          'autoGainControl': false,
+          'autoGainControl': windowsMicGain,
           'channelCount': 1,
           'sampleRate': {'ideal': 48000},
           if (chosenMic.isNotEmpty) 'deviceId': chosenMic,
-          if (chosenMic.isNotEmpty || echoGuard)
+          if (chosenMic.isNotEmpty || echoGuard || windowsMicGain)
             'optional': [
               if (chosenMic.isNotEmpty) {'sourceId': chosenMic},
               if (echoGuard) {'googEchoCancellation': true},
               if (echoGuard) {'googEchoCancellation2': true},
               if (echoGuard) {'googDAEchoCancellation': true},
               if (echoGuard) {'googNoiseSuppression': true},
+              if (windowsMicGain) {'googAutoGainControl': true},
+              if (windowsMicGain) {'googAutoGainControl2': true},
             ],
         },
         'video': false,
@@ -5403,7 +5407,7 @@ class VoiceClient extends ChangeNotifier {
   /// المشاركة ينكتم (أندرويد/ويندوز: المستوى يصير 0 بنعومة؛ غيرها: المقطع
   /// ينطفي)، ولمن تخلص يرجع لنفس مستوى الشريط.
   void _applyShareHold() {
-    unawaited(shareCapture.setGain(_tamraHoldsMic ? 0 : shareGainFor(shareVolume.value)));
+    unawaited(shareCapture.setGain(_tamraHoldsMic ? 0 : _effectiveShareGain(shareVolume.value)));
     for (final track in shareCapture.stream?.getAudioTracks() ?? const <MediaStreamTrack>[]) {
       track.enabled = !_tamraHoldsMic;
     }
@@ -5532,12 +5536,21 @@ class VoiceClient extends ChangeNotifier {
     return x * x;
   }
 
+  // Windows: the share slider now represents the actual signal amplitude.
+  // Keep the existing curve on all other platforms and never boost above unity.
+  double _effectiveShareGain(double level) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      return level.clamp(0.0, 1.0).toDouble();
+    }
+    return shareGainFor(level);
+  }
+
   void setShareVolume(double value, {bool done = false}) {
     final level = (value.clamp(0.0, 1.0) * 100).round() / 100;
     shareVolume.value = level;
     // نرسل بحد أقصى كل 150 مِث وقت السحب، والقيمة الأخيرة دائماً توصل.
     // أندرويد/ويندوز: الصوت نفسه يتغير قبل ما ينرسل (فوري ومضمون عند الكل).
-    unawaited(shareCapture.setGain(_tamraHoldsMic ? 0 : shareGainFor(level)));
+    unawaited(shareCapture.setGain(_tamraHoldsMic ? 0 : _effectiveShareGain(level)));
     final now = DateTime.now();
     _shareVolumeTimer?.cancel();
     if (done || now.difference(_shareVolumeSentAt).inMilliseconds >= 150) {
@@ -5562,7 +5575,7 @@ class VoiceClient extends ChangeNotifier {
   /// يشغّله عادي، وإلا السامع يطبّق المستوى (مشاركة الويب/الماك/لينكس).
   void _sendShareVolume(double level) {
     _send('share.volume', {
-      'volume': shareGainFor(level),
+      'volume': _effectiveShareGain(level),
       'mode': shareCapture.nativeGain ? 'sender' : 'receiver',
     });
   }
@@ -5639,6 +5652,14 @@ class VoiceClient extends ChangeNotifier {
     }
     _firstNativeShareSend = pending;
     _receivedNativeFrame = false;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      await _loadShareVolume();
+      await shareCapture.setGain(_tamraHoldsMic ? 0 : _effectiveShareGain(shareVolume.value));
+      if (_disposed || !_allowedToSend || !microphoneReady) {
+        _firstNativeShareSend = null;
+        return false;
+      }
+    }
     var started = await shareCapture.start();
     if (pending != null) {
       try {
