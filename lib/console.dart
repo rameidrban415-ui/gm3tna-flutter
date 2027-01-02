@@ -17,6 +17,8 @@ import 'explore_ui_metrics.dart';
 import 'panel_room_selection.dart';
 import 'panel_register_screen.dart';
 import 'registered_profile.dart';
+import 'desktop_flag.dart';
+import 'desktop_royal_entry.dart';
 import 'support_tools.dart';
 import 'rooh_text.dart';
 import 'i18n.dart';
@@ -2967,6 +2969,14 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                     value: royalEntry,
                     onChanged: (value) => setS(() => royalEntry = value),
                   ),
+                if (roohDesktop && hasRoyalCard(selectedProfileType))
+                  TextButton.icon(
+                    icon: const Icon(Icons.visibility),
+                    label: const Text('معاينة الدخول الملكي'),
+                    onPressed: () => _previewWindowsRoyalEntry(
+                      ctx, user.text.trim().isEmpty ? 'Gm3tna.Chat' : user.text.trim(),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 if (selectedProfileType=='premium') GlowColorPicker(value:tint,defaultColor:const Color(0xff8855cc),
                   previewName:user.text,onChanged:(c)=>tint=c,glowValue:glow,onGlowChanged:(c)=>glow=c,
@@ -3093,7 +3103,14 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     }
     await _refresh();
     if (!mounted) return;
-    if (hasRoyalCard(selectedProfileType) && royalEntry && !_registeredRoyalEntrySaved(user.text.trim(), true)) {
+    bool? royalConfirmed;
+    if (roohDesktop && hasRoyalCard(selectedProfileType)) {
+      royalConfirmed = await _confirmWindowsRoyalEntry(user.text.trim(), royalEntry);
+      if (!mounted) return;
+      if (!royalConfirmed) {
+        _toast('تم إنشاء الملف، لكن السيرفر لم يؤكد إعداد الدخول الملكي');
+      }
+    } else if (hasRoyalCard(selectedProfileType) && royalEntry && !_registeredRoyalEntrySaved(user.text.trim(), true)) {
       _toast('تم إنشاء الملف، لكن السيرفر لم يؤكد تفعيل الدخول الملكي');
     }
     final returnedPass = (result['pass'] ?? '').toString();
@@ -3108,8 +3125,50 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         'الصلاحية: ${_dateText(startsAt)} — ${_dateText(expiresAt)}',
         'نوع الملف: ${selectedProfileType == 'premium' ? 'مميز' : selectedProfileType == registeredProfileRoyal ? 'ملكي' : 'ملف محمي عادي'}',
         'اللوحة: $panelId',
+        if (royalConfirmed != null)
+          royalConfirmed
+              ? (royalEntry ? 'الدخول الملكي: مفعّل' : 'الدخول الملكي: متوقف')
+              : 'الدخول الملكي: لم يؤكد الخادم الحفظ',
       ],
     );
+  }
+
+  Future<void> _previewWindowsRoyalEntry(BuildContext parent, String name) async {
+    await showDialog<void>(
+      context: parent,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _kPaper,
+        title: const Text('معاينة الدخول الملكي (ويندوز)'),
+        content: SizedBox(
+          width: 590,
+          height: 320,
+          child: DesktopRoyalEntry(name: name),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+        ],
+      ),
+    );
+  }
+
+  // Verify against a fresh authenticated response rather than an older panel
+  // snapshot. An old server or a failed request must never appear as "saved".
+  Future<bool> _confirmWindowsRoyalEntry(String user, bool expected) async {
+    final api = _api;
+    if (api == null) return false;
+    try {
+      final result = await api.get('/registered-names');
+      final raw = result['registeredNames'];
+      if (!mounted || result['error'] != null || raw is! List) return false;
+      final rows = raw.whereType<Map>().map((entry) =>
+          Map<String, dynamic>.from(entry)).toList();
+      setState(() => _registeredNames = rows);
+      return rows.any((entry) =>
+          (entry['user'] ?? '').toString().toLowerCase() == user.toLowerCase() &&
+          entry['royalEntry'] is bool && entry['royalEntry'] == expected);
+    } catch (_) {
+      return false;
+    }
   }
 
   bool _registeredRoyalEntrySaved(String user, bool expected) =>
@@ -3203,6 +3262,14 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
                     title: const Text('دخول ملكي داخل الغرفة'),
                     value: royalEntry,
                     onChanged: (value) => setS(() => royalEntry = value),
+                  ),
+                if (roohDesktop && hasRoyalCard(selectedProfileType))
+                  TextButton.icon(
+                    icon: const Icon(Icons.visibility),
+                    label: const Text('معاينة الدخول الملكي'),
+                    onPressed: () => _previewWindowsRoyalEntry(
+                      ctx, user.text.trim().isEmpty ? 'Gm3tna.Chat' : user.text.trim(),
+                    ),
                   ),
                 const SizedBox(height: 12),
                 if (selectedProfileType=='premium') GlowColorPicker(value:tint,defaultColor:const Color(0xff8855cc),
@@ -3369,7 +3436,14 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
     }
     await _refresh();
     if (!mounted) return;
-    if (hasRoyalCard(selectedProfileType) && !_registeredRoyalEntrySaved(nextUser, royalEntry)) {
+    bool? royalConfirmed;
+    if (roohDesktop && hasRoyalCard(selectedProfileType)) {
+      royalConfirmed = await _confirmWindowsRoyalEntry(nextUser, royalEntry);
+      if (!mounted) return;
+      if (!royalConfirmed) {
+        _toast('السيرفر لم يؤكد حفظ إعداد الدخول الملكي');
+      }
+    } else if (hasRoyalCard(selectedProfileType) && !_registeredRoyalEntrySaved(nextUser, royalEntry)) {
       _toast('السيرفر لم يؤكد حفظ إعداد الدخول الملكي');
     }
     if (wantedPass.isNotEmpty) {
@@ -3377,9 +3451,21 @@ class _ControlConsoleScreenState extends State<ControlConsoleScreen> {
         title: 'تم تعديل الاسم المسجل',
         user: nextUser,
         pass: wantedPass,
+        lines: [
+          if (royalConfirmed != null)
+            royalConfirmed
+                ? (royalEntry ? 'الدخول الملكي: مفعّل' : 'الدخول الملكي: متوقف')
+                : 'الدخول الملكي: لم يؤكد الخادم الحفظ',
+        ],
       );
     } else {
-      _toast('تم تعديل الاسم المسجل');
+      if (royalConfirmed == false) {
+        _toast('تم تعديل الملف، لكن الدخول الملكي غير مؤكد');
+      } else {
+        _toast(royalConfirmed == true
+            ? (royalEntry ? 'تم الحفظ وتفعيل الدخول الملكي' : 'تم الحفظ وإيقاف الدخول الملكي')
+            : 'تم تعديل الاسم المسجل');
+      }
     }
   }
 
