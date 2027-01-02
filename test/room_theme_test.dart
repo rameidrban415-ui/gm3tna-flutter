@@ -5,7 +5,7 @@ import 'package:rooh_voice/room_theme.dart';
 void main() {
   group('RoomTheme', () {
     test('uses the reference room colors when no settings are saved', () {
-      final theme = RoomTheme.fromSettings(const <String, dynamic>{});
+      final theme = RoomTheme.fromSettings(const <String, dynamic>{}, forDesktop: false);
 
       expect(theme.isRoomActive, isFalse);
       expect(theme.barColor.toARGB32(), defaultRoomBarColor.toARGB32());
@@ -23,7 +23,7 @@ void main() {
           'chat': 0xFFF2F9FF,
           'highlight': 0xFFDFF5E9,
         },
-      });
+      }, forDesktop: false);
 
       expect(theme.barColor.toARGB32(), 0xFFC04BA6);
       // خلفية المحادثة بيضة دايماً مثل المرجع.
@@ -87,7 +87,7 @@ void main() {
           'chat': 'not-a-color',
           'highlight': 0xFFFFE7D5,
         },
-      });
+      }, forDesktop: false);
 
       expect(theme.barColor.toARGB32(), defaultRoomBarColor.toARGB32());
       expect(theme.chatColor.toARGB32(), defaultRoomChatColor.toARGB32());
