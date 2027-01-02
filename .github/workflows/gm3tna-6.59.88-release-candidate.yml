@@ -1,0 +1,152 @@
+name: GM3TNA 6.59.88 release candidates
+on:
+  push:
+    branches:
+      - 'release/gm3tna-6.59.88-candidate'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: Build Android release without private key
+        run: flutter build apk --release --no-pub --target-platform android-arm,android-arm64 --build-name=6.59.88 --build-number=120305 --dart-define=ROOH_SERVER=wss://gm3tnachat.devs.surf/ws
+      - name: Validate, align and package for offline signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          sdk="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -f "$sdk/lib/apksigner.jar"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          if [[ ! -f "$apk" ]]; then
+            apk=build/app/outputs/apk/release/app-release-unsigned.apk
+          fi
+          test -s "$apk"
+          "$sdk/zipalign" -P 16 -f 4 "$apk" dist/GM3TNA-6.59.88-unsigned.apk
+          "$sdk/zipalign" -c -P 16 4 dist/GM3TNA-6.59.88-unsigned.apk
+          "$sdk/aapt" dump badging dist/GM3TNA-6.59.88-unsigned.apk > dist/apk-check.txt
+          grep -F "name='com.rooh.rooh_voice'" dist/apk-check.txt
+          grep -F "versionCode='120305'" dist/apk-check.txt
+          grep -F "versionName='6.59.88'" dist/apk-check.txt
+          if java -jar "$sdk/lib/apksigner.jar" verify dist/GM3TNA-6.59.88-unsigned.apk; then
+            echo "Unexpected pre-signed APK"; exit 1
+          fi
+          cp "$sdk/lib/apksigner.jar" dist/apksigner.jar
+          python3 - <<'PY'
+          from pathlib import Path
+          script = r"""@echo off
+          setlocal
+          pushd "%~dp0"
+          set "KEY=%USERPROFILE%\gm3tna-upload.jks"
+          set "INPUT=GM3TNA-6.59.88-unsigned.apk"
+          set "OUTPUT=GM3TNA-6.59.88.apk"
+          if not exist "%KEY%" (
+            echo Existing GM3TNA keystore not found: "%KEY%"
+            set /p "KEY=Enter full path to your existing .jks file: "
+          )
+          set "KEY=%KEY:"=%"
+          if not exist "%KEY%" goto fail
+          if not exist "%INPUT%" goto fail
+          if not exist "apksigner.jar" goto fail
+          if exist "%OUTPUT%" (
+            echo Output already exists. No files were overwritten.
+            goto done
+          )
+          echo Enter your existing keystore password when Java asks.
+          java -jar apksigner.jar sign --ks "%KEY%" --ks-key-alias gm3tna --out "%OUTPUT%.pending.apk" "%INPUT%"
+          if errorlevel 1 goto fail
+          java -jar apksigner.jar verify --verbose --print-certs "%OUTPUT%.pending.apk"
+          if errorlevel 1 goto fail
+          move /Y "%OUTPUT%.pending.apk" "%OUTPUT%" >nul
+          if errorlevel 1 goto fail
+          echo SUCCESS: %OUTPUT%
+          echo This file is signed. Test it before publishing.
+          goto done
+          :fail
+          if exist "%OUTPUT%.pending.apk" del "%OUTPUT%.pending.apk"
+          echo Signing or verification failed. No original file was changed.
+          :done
+          popd
+          pause
+          """
+          Path('dist/SIGN-GM3TNA.cmd').write_bytes(script.replace('\n','\r\n').encode('ascii'))
+          PY
+          cd dist
+          sha256sum GM3TNA-6.59.88-unsigned.apk apksigner.jar > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GM3TNA-6.59.88-Android-Signing-Kit
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+  windows-release:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare Windows and brand icon
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install Pillow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "from PIL import Image; im=Image.open('assets/gm3tna_logo.png').convert('RGBA'); im.thumbnail((256,256)); im.save('windows/runner/resources/app_icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: Build Windows release
+        run: flutter build windows --release --no-pub --build-name=6.59.88 --build-number=305 --dart-define=ROOH_SERVER=wss://gm3tnachat.devs.surf/ws
+      - name: Validate and bundle Microsoft runtime
+        shell: pwsh
+        run: |
+          $release = Join-Path $PWD 'build/windows/x64/runner/Release'
+          foreach ($f in @('rooh_voice.exe','flutter_windows.dll','data/app.so','data/flutter_assets')) {
+            if (!(Test-Path (Join-Path $release $f))) { throw "Missing $f" }
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products * -property installationPath
+          $crt = Get-ChildItem (Join-Path $vs 'VC/Redist/MSVC') -Recurse -Filter 'vcruntime140.dll' | Where-Object { $_.FullName -match '\\x64\\Microsoft\.VC\d+\.CRT\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Microsoft x64 runtime not found' }
+          Copy-Item (Join-Path $crt.DirectoryName '*.dll') $release -Force
+      - name: Build installer with existing application identity
+        shell: pwsh
+        run: |
+          $iss = 'installer/gm3tna-windows.iss'
+          (Get-Content $iss -Raw).Replace('6.59.87','6.59.88') | Set-Content $iss -Encoding utf8
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $iscc $iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = 'dist/GM3TNA-Windows-6.59.88-Setup-x64.exe'
+          if (!(Test-Path $exe)) { throw 'Installer missing' }
+          (Get-FileHash $exe -Algorithm SHA256).Hash | Set-Content 'dist/GM3TNA-Windows-6.59.88-Setup-x64.sha256'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GM3TNA-6.59.88-Windows-Setup-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
