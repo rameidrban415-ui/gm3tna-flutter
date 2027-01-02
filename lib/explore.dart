@@ -2821,11 +2821,11 @@ class _ExploreFlowState extends State<ExploreFlow> {
         children: [
           const Icon(Icons.people_outline, size: 19, color: gold),
           const SizedBox(width: 5),
-          Text('المتصلون: '+users.toString(), textDirection: TextDirection.rtl, style: style),
+          Text('المتصلون: $users', textDirection: TextDirection.rtl, style: style),
           const SizedBox(width: 24),
           const Icon(Icons.forum_outlined, size: 18, color: gold),
           const SizedBox(width: 5),
-          Text('الغرف: '+rooms.toString(), textDirection: TextDirection.rtl, style: style),
+          Text('الغرف: $rooms', textDirection: TextDirection.rtl, style: style),
         ],
       ),
     );
