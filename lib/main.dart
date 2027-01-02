@@ -8336,7 +8336,22 @@ class _MemberTile extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        memberListNameText(member, Text(
+                        if (!kIsWeb && Platform.isWindows &&
+                            memberMovingNameColors(member).length >= 2)
+                          DesktopMovingNameText(
+                            key: ValueKey('desktop-name-'+member.id),
+                            name: member.name,
+                            colors: memberMovingNameColors(member),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: memberListNameWeight(member),
+                              color: nameColor,
+                              height: 1.15,
+                              shadows: memberGlowShadows(member),
+                            ),
+                          )
+                        else
+                          memberListNameText(member, Text(
                           member.name,
                           textDirection: TextDirection.rtl,
                           maxLines: 1,
