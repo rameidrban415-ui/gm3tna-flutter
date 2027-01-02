@@ -209,6 +209,10 @@ LoopbackCapture::LoopbackCapture(flutter::BinaryMessenger* messenger) {
       messenger, "rooh/windows_playback_capture", &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     if (call.method_name() == "stop") { Stop(); result->Success(); return; }
+    if (call.method_name() == "level") {
+      result->Success(EncodableValue(system_level_.load()));
+      return;
+    }
     if (call.method_name() == "gain") {
       const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
       if (args) {
@@ -253,7 +257,7 @@ LoopbackCapture::LoopbackCapture(flutter::BinaryMessenger* messenger) {
         if (FAILED(started)) {
           Stop();
           result->Error("system",
-                        "ما نكدر ناخذ صوت الحاسبة. يحتاج ويندوز 10 نسخة 2004 أو أحدث.");
+                        "تعذّر التقاط صوت الجهاز مع استثناء صوت الروم. استمر بالمايك فقط؛ قد تحتاج إصدار ويندوز أحدث.");
         } else {
           result->Success(EncodableValue(true));
         }
@@ -270,7 +274,7 @@ LoopbackCapture::LoopbackCapture(flutter::BinaryMessenger* messenger) {
     if (call.method_name() == "read") {
       flutter::EncodableList data;
       HRESULT hr = Read(data);
-      if (hr == AUDCLNT_E_DEVICE_INVALIDATED) { data.clear(); hr = Start(false); }
+      if (hr == AUDCLNT_E_DEVICE_INVALIDATED && !system_thread_.joinable()) { data.clear(); hr = Start(false); }
       if (FAILED(hr)) { Stop(); result->Error("capture", "انقطع جهاز إخراج الصوت في ويندوز"); }
       else result->Success(EncodableValue(std::move(data)));
       return;
@@ -282,6 +286,7 @@ LoopbackCapture::~LoopbackCapture() { channel_->SetMethodCallHandler(nullptr); S
 void LoopbackCapture::Stop() {
   // صوت الحاسبة: يوكف الخيط وينتظره (يطلع خلال 20ms).
   system_stop_ = true;
+  system_level_ = 0.0;
   if (system_thread_.joinable()) {
     system_thread_.join();
     const std::wstring marker = SystemAudioMarkerPath();
@@ -296,6 +301,7 @@ void LoopbackCapture::Stop() {
     system_packets_.clear();
     system_failed_ = false;
   }
+  system_level_ = 0.0;
   if (client_) client_->Stop();
   capture_.Reset(); client_.Reset();
   CoTaskMemFree(format_); format_ = nullptr;
@@ -446,7 +452,9 @@ void LoopbackCapture::SystemLoop() {
   if (SUCCEEDED(hr)) hr = client->GetService(IID_PPV_ARGS(capture.GetAddressOf()));
   std::unique_ptr<PlaybackEncoder> encoder;
   if (SUCCEEDED(hr)) {
-    encoder = std::make_unique<PlaybackEncoder>(48000, true);
+    // Keep the existing mono Opus/RTP format on every listener; increase
+    // the Windows music bitrate only. No microphone DSP on this stream.
+    encoder = std::make_unique<PlaybackEncoder>(48000, true, 80000);
     if (!encoder->ready()) hr = E_FAIL;
   }
   if (SUCCEEDED(hr)) hr = client->Start();
@@ -466,10 +474,15 @@ void LoopbackCapture::SystemLoop() {
     unsigned phase = 0, taken = 0;
     double sum = 0;
     double gain = system_gain_.load();
+    double frame_energy = 0.0;
     auto emit = [&](double value) {
-      frame[used++] = static_cast<int16_t>(std::clamp(value, -1.0, 1.0) * 32767);
+      value = std::clamp(value, -1.0, 1.0);
+      frame_energy += value * value;
+      frame[used++] = static_cast<int16_t>(value * 32767);
       ++produced;
       if (used < frame.size()) return;
+      system_level_ = std::max(std::sqrt(frame_energy / frame.size()), system_level_.load() * 0.88);
+      frame_energy = 0.0;
       used = 0;
       auto packet = encoder->packet(frame.data(), sequence++, stamp);
       stamp += 960;
@@ -478,8 +491,8 @@ void LoopbackCapture::SystemLoop() {
         return;
       }
       std::lock_guard<std::mutex> guard(system_mutex_);
-      // Dart يقرا كل 15ms؛ إذا تأخر هواية نشيل الأقدم (أقصى شي 5 ثواني).
-      if (system_packets_.size() >= 250) system_packets_.pop_front();
+      // Bound stale music to 240ms rather than injecting delayed audio bursts.
+      if (system_packets_.size() >= 12) system_packets_.pop_front();
       system_packets_.push_back(std::move(packet));
     };
     LARGE_INTEGER frequency{}, base{};
