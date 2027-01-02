@@ -29,6 +29,7 @@ import 'keep_alive.dart';
 import 'mic_status.dart';
 import 'music.dart';
 import 'room_share_capture.dart';
+import 'windows_direct_audio.dart';
 import 'room_list_cache.dart';
 import 'registered_profile.dart';
 
@@ -554,7 +555,14 @@ class VoiceClient extends ChangeNotifier {
       if (!shareCapture.active && pending != null && !pending.isCompleted) {
         pending.complete(false);
       }
-      if (!_disposed) { _notify(); unawaited(_syncPeers()); }
+      if (!_disposed) {
+        if (usesWindowsDirectAudio && !shareCapture.active &&
+            _windowsAudioStatus == 'active') {
+          _windowsAudioStatus = 'failed';
+        }
+        _notify();
+        unawaited(_syncPeers());
+      }
     });
 
     // ✅ عدّاد محلي للوقت المتبقي على المايك — يبلّغ بطاقة المايك بس
@@ -707,6 +715,7 @@ class VoiceClient extends ChangeNotifier {
         } // السوكت بعده يشتغل
         if (status != LinkStatus.offline) {
           status = LinkStatus.offline;
+          _syncWindowsDirectAudio();
           statusDetail = 'الإنترنت مقطوع';
           notifyListeners();
         }
@@ -1522,6 +1531,7 @@ class VoiceClient extends ChangeNotifier {
       _resumeJoin = true;
     }
     status = LinkStatus.offline;
+    _syncWindowsDirectAudio();
     statusDetail = reason;
     notifyListeners();
     _retryTimer?.cancel();
@@ -1556,6 +1566,7 @@ class VoiceClient extends ChangeNotifier {
     } catch (_) {}
     _channel = null;
     status = LinkStatus.offline;
+    _syncWindowsDirectAudio();
     notifyListeners();
     connect();
   }
@@ -1806,6 +1817,7 @@ class VoiceClient extends ChangeNotifier {
         micClock.value = micLeftLive;
 
         _syncTimedMicAuthorization(wasAllowed: wasAllowed);
+        _syncWindowsDirectAudio();
 
         // السيرفر يبث حالة المايك كل ثانية وصاحب الدور يحچي: إذا ما تغيّر غير
         // الوقت، العدّاد (micClock) يكفي — بلا إعادة بناء الغرفة كلها.
@@ -2514,6 +2526,8 @@ class VoiceClient extends ChangeNotifier {
   Future<void> _autoTakeMicImpl() async {
     final ok = await openMicrophone();
     if (!ok) {
+      _windowsBroadcastRequested = false;
+      _syncWindowsDirectAudio();
       _note('autoTakeMic: mic open failed');
       return;
     }
@@ -3672,7 +3686,9 @@ class VoiceClient extends ChangeNotifier {
     if (_micSoundsPrimed) {
       final upDevices = now.difference(_onMicDevices);
       // صعدت المايك: «مشاركة صوت الهاتف» تشتغل وحدها إذا الخيار مفعّل.
-      if (upDevices.contains(myDeviceId)) unawaited(_autoShareOnMicUp());
+      if (!usesWindowsDirectAudio && upDevices.contains(myDeviceId)) {
+        unawaited(_autoShareOnMicUp());
+      }
       final up = upDevices.isNotEmpty;
       final down = _onMicDevices.difference(now).isNotEmpty;
       // «الطمرة»: السيرفر نفسه يشغّلها بالغرفة لمن صاحبها يصعد (يسمعها
@@ -4822,6 +4838,8 @@ class VoiceClient extends ChangeNotifier {
     stopScopes = <String>{};
     stoppedReason = '';
     micOn = false;
+    _windowsBroadcastRequested = false;
+    _syncWindowsDirectAudio();
     selfVoiceMuted = false;
     myRank = 1;
     myRoomPermissions = <String, bool>{};
@@ -4969,7 +4987,8 @@ class VoiceClient extends ChangeNotifier {
      * ماكو سماعة (سلكية/بلوتوث) ينفتح المايك بإلغاء الصدى (AEC)؛ وإذا أكو
      * سماعة يبقى صافي مثل قبل. ربط أو فصل السماعة يعيد فتح المايك
      * (onHeadsetChanged) فيتبدّل لحاله. */
-    var echoGuard = false;
+    // Windows microphone is a speech path, not the device-music path.
+    var echoGuard = usesWindowsDirectAudio;
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
         echoGuard = !(await RoohKeepAlive.headsetConnected()
@@ -5255,6 +5274,8 @@ class VoiceClient extends ChangeNotifier {
     if (micOn) {
       _userMicOffAt = DateTime.now().millisecondsSinceEpoch;
       micOn = false;
+      _windowsBroadcastRequested = false;
+      _syncWindowsDirectAudio();
       selfVoiceMuted = false;
       _send('mic', {'muted': true});
       final ending = _releaseMicTurn();
@@ -5274,11 +5295,14 @@ class VoiceClient extends ChangeNotifier {
       // اني بالدور وضغطت المايك مرة ثانية: أنزل من الدور (قبل كان الزر
       // يبقى كأنه مضغوط وما أكدر أنزل).
       if (micQueue.contains(myDeviceId)) {
+        _windowsBroadcastRequested = false;
+        _syncWindowsDirectAudio();
         _send('mic', {'muted': true});
         micQueue = micQueue.where((id) => id != myDeviceId).toList();
         notifyListeners();
         return;
       }
+      if (usesWindowsDirectAudio) _windowsBroadcastRequested = true;
       _send('mic', {'muted': false});
       // بلا رسالة «المايك مشغول»: زر المايك يبين مضغوط وأنا بالدور.
       if (!micQueue.contains(myDeviceId)) {
@@ -5293,6 +5317,7 @@ class VoiceClient extends ChangeNotifier {
      * السيرفر. هسه الطلب يروح للسيرفر بنفس لحظة الضغط والمايك ينفتح بنفس
      * الوقت — الزر ينضغط أول ما يرد السيرفر. إذا المايك ما انفتح ننزل. */
     _micPressPending = true;
+    if (usesWindowsDirectAudio) _windowsBroadcastRequested = true;
     _send('mic', {'muted': false});
     final bool ok;
     try {
@@ -5301,6 +5326,8 @@ class VoiceClient extends ChangeNotifier {
       _micPressPending = false;
     }
     if (!ok) {
+      _windowsBroadcastRequested = false;
+      _syncWindowsDirectAudio();
       _note('mic open failed: $micError');
       _send('mic', {'muted': true});
       notifyListeners();
@@ -5611,8 +5638,90 @@ class VoiceClient extends ChangeNotifier {
    * (مطفي من الأساس). */
   static bool get autoShareDefault => !kIsWeb && Platform.isWindows;
 
+  bool get usesWindowsDirectAudio => !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.windows;
+  final _windowsDirectTurn = WindowsDirectAudioTurn();
+  bool _windowsBroadcastRequested = false;
+  bool _windowsAutoStarting = false;
+  String _windowsAudioStatus = 'idle';
+
+  String get windowsAudioStatus {
+    if (!micOn) return 'عند التحدث: بث المايك وصوت الجهاز تلقائياً حسب الإعدادات';
+    if (!_windowsBroadcastRequested) return 'المايك فقط (لم تطلب البث بنفسك)';
+    return switch (_windowsAudioStatus) {
+      'active' => 'بث مباشر: صوت الجهاز والمايك مستقلان',
+      'starting' => 'جارٍ ربط صوت الجهاز المباشر…',
+      'disabled' => 'صوت الجهاز متوقف في الإعدادات — المايك فقط',
+      'failed' => 'تعذّر بث صوت الجهاز — المايك فقط',
+      _ => 'في انتظار إذن المايك من السيرفر…',
+    };
+  }
+
+  bool get _windowsDirectAuthorized => !_disposed &&
+      _windowsBroadcastRequested && _allowedToSend && !stoppedTalk &&
+      (micMode != 'timed' || hasTimedMicPermission(
+        selfDeviceId: myDeviceId,
+        holderId: micHolder,
+        sharedIds: micShared,
+      ));
+
+  void _syncWindowsDirectAudio() {
+    if (!usesWindowsDirectAudio) return;
+    final allowed = _windowsDirectAuthorized;
+    final wasAllowed = _windowsDirectTurn.authorized;
+    final turn = _windowsDirectTurn.update(
+      allowed: allowed,
+      ready: microphoneReady,
+      busy: _windowsAutoStarting || _firstNativeShareSend != null,
+    );
+    if (!allowed) {
+      _windowsAudioStatus = 'idle';
+      if (wasAllowed || shareCapture.active) unawaited(shareCapture.stop());
+      return;
+    }
+    if (turn == null) return;
+    _windowsAutoStarting = true;
+    _windowsAudioStatus = 'starting';
+    unawaited(_startWindowsDirectAudio(turn).whenComplete(() {
+      _windowsAutoStarting = false;
+      if (!_disposed) {
+        _notify();
+        _syncWindowsDirectAudio();
+      }
+    }));
+  }
+
+  Future<void> _startWindowsDirectAudio(int turn) async {
+    bool current() => _windowsDirectTurn.isCurrent(turn) &&
+        _windowsDirectAuthorized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!current()) return;
+      // Retain the explicit privacy opt-out and the crash-recovery safeguard.
+      if (RoomShareCapture.disabledAfterCrash ||
+          !(prefs.getBool(autoShareKey) ?? autoShareDefault)) {
+        RoomShareCapture.disabledAfterCrash = false;
+        _windowsAudioStatus = 'disabled';
+        return;
+      }
+      final started = await _startDeviceAudio(turnIsCurrent: current);
+      if (!current()) return;
+      _windowsAudioStatus = started ? 'active' : 'failed';
+      if (!started && shareCapture.error.isNotEmpty) {
+        moderationNotice = shareCapture.error;
+        moderationNoticeIsError = true;
+        moderationNoticeAsDialog = false;
+      }
+    } catch (e) {
+      if (current()) {
+        _windowsAudioStatus = 'failed';
+        _note('Windows direct audio: $e');
+      }
+    }
+  }
+
   Future<void> _autoShareOnMicUp() async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isWindows)) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     if (RoomShareCapture.disabledAfterCrash) {
       RoomShareCapture.disabledAfterCrash = false;
       moderationNotice =
@@ -5645,13 +5754,18 @@ class VoiceClient extends ChangeNotifier {
   }
 
   Future<bool> togglePhoneAudioSharing() async {
+    if (usesWindowsDirectAudio) return false;
     if (shareCapture.active) {
       await shareCapture.stop();
       return false;
     }
-    if (!_allowedToSend || !microphoneReady) {
-      return false;
-    }
+    return _startDeviceAudio();
+  }
+
+  Future<bool> _startDeviceAudio({bool Function()? turnIsCurrent}) async {
+    bool allowed() => _allowedToSend && microphoneReady &&
+        (turnIsCurrent?.call() ?? true);
+    if (!allowed() || shareCapture.active) return false;
     final nativeCapture = !kIsWeb && (Platform.isWindows || Platform.isAndroid);
     final pending = nativeCapture ? Completer<bool>() : null;
     if (_firstNativeShareSend != null) {
@@ -5662,7 +5776,7 @@ class VoiceClient extends ChangeNotifier {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       await _loadShareVolume();
       await shareCapture.setGain(_tamraHoldsMic ? 0 : _effectiveShareGain(shareVolume.value));
-      if (_disposed || !_allowedToSend || !microphoneReady) {
+      if (_disposed || !allowed()) {
         _firstNativeShareSend = null;
         return false;
       }
@@ -5685,12 +5799,16 @@ class VoiceClient extends ChangeNotifier {
         _firstNativeShareSend = null;
       }
     }
-    if (started && !_allowedToSend) {
+    if (started && (!allowed() || !shareCapture.active)) {
       await shareCapture.stop();
       return false;
     }
     if (started) {
       await _loadShareVolume();
+      if (!allowed()) {
+        await shareCapture.stop();
+        return false;
+      }
       // إذا المشاركة بدت وطمرتي شغّالة (مثل «مشاركة الصوت التلقائية»)، تبقى
       // مكتومة لحد ما تخلص.
       _applyShareHold();
@@ -5739,6 +5857,7 @@ class VoiceClient extends ChangeNotifier {
   }
 
   Future<void> _syncPeers() async {
+    _syncWindowsDirectAudio();
     for (final id in _peers.keys.toList()) {
       if (!_wanted(id)) {
         await _closePeer(id);
@@ -5785,7 +5904,8 @@ class VoiceClient extends ChangeNotifier {
         ..reset()
         ..start();
     }
-    if (!_allowedToSend || peer == null || ch == null || frame.isEmpty || frame.length > 1292 ||
+    if ((usesWindowsDirectAudio && (!_windowsDirectTurn.authorized || !_windowsDirectAuthorized)) ||
+        !_allowedToSend || peer == null || ch == null || frame.isEmpty || frame.length > 1292 ||
         ch.state != RTCDataChannelState.RTCDataChannelOpen || queuedBytes > 8192) {
       return;
     }
@@ -6064,6 +6184,10 @@ class VoiceClient extends ChangeNotifier {
     }
     _meterEnergy.removeWhere((key, _) => !ids.contains(key));
     if (_disposed || !joined) return (0.0, 0.0);
+    if (usesWindowsDirectAudio && micOn) {
+      final music = await shareCapture.sampleWindowsLevel();
+      return (_allowedToSend && !selfVoiceMuted ? mic : 0.0, music);
+    }
     return (_allowedToSend && !selfVoiceMuted ? mic : 0.0, deafened ? 0.0 : speaker);
   }
 
