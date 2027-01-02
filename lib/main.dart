@@ -3435,7 +3435,7 @@ class _HomePageState extends State<HomePage>
                   action(Icons.delete_sweep, const Color(0xFFFF8585), 'مسح النص للجميع', () => unawaited(_confirmDesktopClear()), enabled: canClear),
                   action(Icons.format_size, const Color(0xFFEDEDED), 'تغيير الخط', () => unawaited(_showProfileSettings()), enabled: !stopped),
                   action(Icons.palette, const Color(0xFFD6A2FF), 'لون الخط', () => unawaited(_showProfileSettings()), enabled: !stopped),
-                  if (kIsWeb) action(Icons.volume_up, const Color(0xFFA4D9FF), 'مشاركة الصوت', () => unawaited(_togglePhoneAudioSharing()), enabled: _client.micOn),
+                  if (_client.supportsDeviceShare) action(_client.phoneAudioSharing ? Icons.volume_up : Icons.volume_off, const Color(0xFFA4D9FF), _client.phoneAudioSharing ? 'إيقاف بث صوت الجهاز' : 'بث صوت الجهاز', () => unawaited(_togglePhoneAudioSharing()), enabled: _client.micOn && _client.microphoneReady),
                 ],
               ),
             ),
