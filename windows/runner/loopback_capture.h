@@ -56,4 +56,5 @@ class LoopbackCapture {
   std::deque<std::vector<uint8_t>> system_packets_;  // محمي بـ system_mutex_
   bool system_failed_ = false;                       // محمي بـ system_mutex_
   std::atomic<double> system_gain_{1.0};
+  std::atomic<double> system_level_{0.0};
 };
