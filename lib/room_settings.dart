@@ -1086,7 +1086,8 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
 
   /// الحاسبة: سطر التقرير المختار (أزرق).
   Map<String, dynamic>? _selectedReport;
-  VoidCallback? _refreshDesignDialog;
+  final _androidColorChanges = <String, int>{};
+  final _windowsColorChanges = <String, int>{};
 
   static const _rankLabels = <String, String>{
     'guest': 'زائر',
@@ -1178,7 +1179,9 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
         : _visibleTabs.first;
     _scroll = ScrollController();
     _draft = Map<String, dynamic>.from(widget.client.roomSettings);
-    _draft['roomColors'] = RoomTheme.fromSettings(_draft).toSettingsMap();
+    _draft['roomColors'] =
+        RoomTheme.fromSettings(_draft, forDesktop: false).toSettingsMap();
+    _draft['windowsRoomColors'] = windowsRoomColors(_draft);
     final rawDurations = _draft['micSecondsByRank'];
     final durations = rawDurations is Map
         ? Map<String, dynamic>.from(rawDurations)
@@ -1260,6 +1263,8 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
   }
 
   void _saveSettings() {
+    if (!widget.client.canManageRoomSettings ||
+        widget.client.roomId != _roomAtOpen) return;
     final durations = <String, int>{};
     for (final entry in _rankSeconds.entries) {
       final parsed = int.tryParse(entry.value.text.trim());
@@ -1275,14 +1280,24 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
     _draft['closeReason'] = _closeReason.text.trim();
     final settings = Map<String, dynamic>.from(_draft)
       ..['cameraAllowed'] = _cameraAllowed
-      ..['roomColors'] = RoomTheme.fromSettings(_draft).toSettingsMap()
+      ..remove('roomColors')
+      ..remove('windowsRoomColors')
       ..['welcome'] = _welcome.text.trim();
+    if (_androidColorChanges.isNotEmpty) {
+      settings['roomColors'] = Map<String, int>.of(_androidColorChanges);
+    }
+    if (_windowsColorChanges.isNotEmpty) {
+      settings['windowsRoomColors'] = Map<String, int>.of(_windowsColorChanges);
+    }
     if (!_canEditMasterPermissions) {
       settings.remove('masterCanAddMaster');
       settings.remove('masterCanEditSettings');
     }
     settings.remove('masterAccount');
     widget.client.updateRoomSettings(settings);
+    _androidColorChanges.clear();
+    _windowsColorChanges.clear();
+    roomAppearance.endPreview();
     if ((_timed ? 'timed' : 'open') != widget.client.micMode ||
         _seconds != widget.client.micSeconds) {
       widget.client.setMicMode(
@@ -1299,7 +1314,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('انحفظت إعدادات الغرفة'),
+        content: Text('تم إرسال طلب حفظ إعدادات الغرفة'),
         duration: Duration(seconds: 2),
       ),
     );
@@ -2007,13 +2022,19 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
         ('none', 'لا أحد'),
       ]),
     ]);
-    final design = _flatGroup('نمط التصميم', [
-      _fieldLabel('نمط تصميم الهاتف'),
+    final design = _flatGroup('ألوان وتصميم الغرفة', [
+      _fieldLabel('ألوان الأندرويد والويندوز بشكل مستقل'),
+      TextButton.icon(
+        onPressed: () => _chooseRoomDesign(desktop: true),
+        icon: const Icon(Icons.desktop_windows),
+        label: const Text('ألوان ويندوز'),
+      ),
+      _fieldLabel('ألوان أندرويد'),
       InkWell(
-        onTap: _chooseRoomDesign,
+        onTap: () => _chooseRoomDesign(),
         child: Container(
           height: 48,
-          color: RoomTheme.fromSettings(_draft).barColor,
+          color: RoomTheme.fromSettings(_draft, forDesktop: false).barColor,
           child: Row(
             textDirection: TextDirection.ltr,
             children: [
@@ -2378,7 +2399,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
                     const SizedBox(
                       width: 84,
                       child: Text(
-                        'لون الغرفة :',
+                        'لون ويندوز:',
                         textDirection: TextDirection.ltr,
                         style: label,
                       ),
@@ -2386,7 +2407,7 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
-                        onTap: _chooseRoomDesign,
+                        onTap: () => _chooseRoomDesign(),
                         child: Container(
                           width: 40,
                           height: 18,
@@ -2399,7 +2420,18 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: () => _chooseRoomDesign(desktop: true),
+                  icon: const Icon(Icons.palette, size: 18),
+                  label: const Text('ألوان ويندوز (الإطار والخط والكتابة)'),
+                ),
+                TextButton.icon(
+                  onPressed: () => _chooseRoomDesign(desktop: false),
+                  icon: const Icon(Icons.phone_android, size: 18),
+                  label: const Text('ألوان أندرويد'),
+                ),
+                const SizedBox(height: 8),
                 const Text('عنوان الغرفة', textDirection: TextDirection.rtl, style: label),
                 const SizedBox(height: 3),
                 Container(
@@ -2459,45 +2491,16 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
-                    onTap: _chooseRoomDesign,
-                    child: _deskRoomPreview(bar),
+                    onTap: () => _chooseRoomDesign(),
+                    child: _appearancePreview(true),
                   ),
                 ),
+                const SizedBox(height: 12),
+                const Text('معاينة أندرويد', style: label),
                 const SizedBox(height: 4),
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: _chooseRoomDesign,
-                    child: Container(
-                      width: 250,
-                      height: 38,
-                      color: bar,
-                      child: Row(
-                        textDirection: TextDirection.ltr,
-                        children: [
-                          const SizedBox(width: 5),
-                          Image.asset('assets/room_icons/users.png', width: 22, height: 22),
-                          const SizedBox(width: 6),
-                          Image.asset('assets/room_icons/mute_open.png', width: 22, height: 22),
-                          Expanded(
-                            child: Text(
-                              'Mic Free\n--:--',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: theme.barTextColor,
-                                fontSize: 10.5,
-                                height: 1.2,
-                              ),
-                            ),
-                          ),
-                          Image.asset('assets/room_icons/private_chat.png', width: 22, height: 22),
-                          const SizedBox(width: 6),
-                          Image.asset('assets/room_icons/menu.png', width: 22, height: 22),
-                          const SizedBox(width: 5),
-                        ],
-                      ),
-                    ),
-                  ),
+                GestureDetector(
+                  onTap: () => _chooseRoomDesign(desktop: false),
+                  child: _appearancePreview(false),
                 ),
               ],
             ),
@@ -2507,90 +2510,48 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
     );
   }
 
-  /// شكل الغرفة بالحاسبة مصغّر (مثل المعاينة بصورة Capture) بلون الغرفة.
-  Widget _deskRoomPreview(Color bar) {
-    final frame = Color.alphaBlend(const Color(0x14000000), bar);
-    final edge = Color.lerp(bar, Colors.black, 0.25)!;
-    Widget chatLine(Color color, {double height = 9}) => Container(
-      height: height,
-      margin: const EdgeInsets.only(bottom: 2),
-      color: color,
-    );
+  Widget _appearancePreview(bool desktop) {
+    final t = RoomTheme.fromSettings(_draft, forDesktop: desktop);
     return Container(
-      height: 168,
+      width: double.infinity,
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: frame,
-        border: Border.all(color: _DeskCp.line),
+        color: t.frameColor ?? t.barColor,
+        borderRadius: BorderRadius.circular(6),
       ),
-      padding: const EdgeInsets.all(3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 0, 3),
-            child: Text(
-              'Gm3aTna',
-              textAlign: TextAlign.left,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: _cpInk(frame),
-              ),
+          ColoredBox(
+            color: t.barColor,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Text('Gm3tna.Chat — ${widget.client.roomName}',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: t.barTextColor, fontWeight: FontWeight.w700)),
             ),
           ),
-          Container(height: 12, color: Colors.white),
-          const SizedBox(height: 3),
-          Expanded(
-            child: Row(
-              textDirection: TextDirection.ltr,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 92,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: edge),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(height: 9, color: Color.lerp(bar, Colors.white, 0.4)),
-                      const Spacer(),
-                      Container(height: 10, color: Color.lerp(bar, Colors.white, 0.4)),
-                    ],
-                  ),
+          ColoredBox(
+            color: t.chatColor,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text('أهلاً وسهلاً بكم في جمعتنا',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: t.chatTextColor ?? Colors.black)),
+            ),
+          ),
+          ColoredBox(
+            color: t.barColor,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: ColoredBox(
+                color: t.composerColor ?? Colors.white,
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Text('اكتب رسالة...', style: TextStyle(
+                    color: t.composerTextColor ?? Colors.black)),
                 ),
-                const SizedBox(width: 3),
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: edge),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Container(
-                          height: 9,
-                          color: Color.lerp(bar, Colors.white, 0.4),
-                          alignment: Alignment.centerLeft,
-                          child: Container(width: 26, color: const Color(0xFFD9D9D9)),
-                        ),
-                        const SizedBox(height: 3),
-                        chatLine(const Color(0xFFE1FFE1)),
-                        chatLine(const Color(0xFFF3F3F3), height: 12),
-                        chatLine(const Color(0xFFE1FFE1)),
-                        chatLine(const Color(0xFFF3F3F3), height: 12),
-                        chatLine(const Color(0xFFFAE8E8)),
-                        chatLine(const Color(0xFFFFFFE1)),
-                        const Spacer(),
-                        Container(height: 10, color: Color.lerp(bar, Colors.white, 0.4)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -2879,63 +2840,97 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
     );
   }
 
-  Future<void> _chooseRoomDesign() async {
+  Future<void> _chooseRoomDesign({bool? desktop}) async {
+    var windows = desktop ?? roohDesktop;
+    var field = 'bar';
+    const windowsLabels = <String, String>{
+      'frame': 'لون الإطار',
+      'bar': 'لون الأشرطة والواجهة',
+      'uiText': 'لون خط الواجهة',
+      'chat': 'خلفية المحادثة',
+      'chatText': 'لون نص المحادثة الافتراضي',
+      'composer': 'خلفية شريط الكتابة',
+      'composerText': 'لون خط الكتابة الافتراضي',
+    };
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) {
-          _refreshDesignDialog = () {
-            if (ctx.mounted) update(() {});
-          };
+          final labels = windows ? windowsLabels : const {'bar': 'لون أشرطة أندرويد'};
+          final colors = windows
+              ? windowsRoomColors(_draft)
+              : RoomTheme.fromSettings(_draft, forDesktop: false).toSettingsMap();
           return AlertDialog(
-            backgroundColor: _kPage,
-            title: const Text('نمط التصميم'),
+            backgroundColor: Colors.white,
+            title: const Text('ألوان الغرفة لكل نسخة'),
             content: SizedBox(
-              width: 320,
+              width: 340,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // «حقل الهاتف/الحاسبة بألوان الغرفة احذفه، خلي طبيعي»
-                    // (v6.59.65): «نمط العرض» انشال — الشكل يمشي لحاله حسب
-                    // الجهاز.
-                    // ═══ عجلة الألوان (مثل المرجع) ═══
-                    // تختار لون الغرفة من العجلة ويتطبّق فوراً. خلفية
-                    // المحادثة والخاص تبقى بيضة مثل المرجع — بس الأشرطة
-                    // تاخذ لون الغرفة.
-                    Container(
-                      height: 40,
-                      alignment: Alignment.center,
-                      color: RoomTheme.fromSettings(_draft).barColor,
-                      child: Text(
-                        'Mic Free',
-                        style: TextStyle(
-                          color: RoomTheme.fromSettings(_draft).barTextColor,
-                          fontWeight: FontWeight.w700,
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Windows'),
+                          selected: windows,
+                          onSelected: (_) => update(() { windows = true; field = 'bar'; }),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Android'),
+                          selected: !windows,
+                          onSelected: (_) => update(() { windows = false; field = 'bar'; }),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _appearancePreview(windows),
+                    const SizedBox(height: 8),
+                    for (final entry in labels.entries)
+                      InkWell(
+                        onTap: () => update(() => field = entry.key),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Icon(field == entry.key ? Icons.radio_button_checked : Icons.radio_button_off, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(entry.value)),
+                              Container(width: 28, height: 20,
+                                decoration: BoxDecoration(
+                                  color: Color(colors[entry.key]!),
+                                  border: Border.all(color: Colors.grey))),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Directionality(
                       textDirection: TextDirection.ltr,
                       child: ColorWheelPicker(
-                        initial: RoomTheme.fromSettings(_draft).barColor,
-                        size: 230,
+                        key: ValueKey('$windows:$field'),
+                        initial: Color(colors[field]!),
+                        size: 210,
                         showPalette: true,
                         onChanged: (color) {
-                          final colors = RoomTheme.fromSettings(_draft)
-                              .toSettingsMap();
-                          colors['bar'] = color.withValues(alpha: 1).toARGB32();
-                          colors['chat'] = 0xFFFFFFFF;
-                          colors['highlight'] = 0xFFFFFFFF;
-                          setState(() => _draft['roomColors'] = colors);
-                          roomAppearance.preview(
-                            RoomTheme.fromSettings(_draft),
-                          );
-                          _refreshDesignDialog?.call();
+                          if (!mounted) return;
+                          final value = color.withValues(alpha: 1).toARGB32();
+                          final target = windows ? 'windowsRoomColors' : 'roomColors';
+                          setState(() {
+                            final next = Map<String, int>.of(windows
+                              ? windowsRoomColors(_draft)
+                              : RoomTheme.fromSettings(_draft, forDesktop: false).toSettingsMap());
+                            next[field] = value;
+                            _draft[target] = next;
+                            (windows ? _windowsColorChanges : _androidColorChanges)[field] = value;
+                          });
+                          update(() {});
                         },
                       ),
                     ),
+                    const Text('اختر ألواناً متباينة حتى تظل الكتابة واضحة. ألوان المستخدم الخاصة تبقى كما هي.',
+                      style: TextStyle(fontSize: 12)),
                   ],
                 ),
               ),
@@ -2950,7 +2945,6 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
         },
       ),
     );
-    _refreshDesignDialog = null;
   }
 
 
