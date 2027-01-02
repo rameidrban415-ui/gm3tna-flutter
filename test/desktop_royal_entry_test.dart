@@ -16,9 +16,10 @@ void main() {
               alignment: Alignment.center,
               children: [
                 GestureDetector(
+                  key: const ValueKey('chat-control'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => taps++,
-                  child: const SizedBox.expand(key: ValueKey('chat-control')),
+                  child: const SizedBox.expand(),
                 ),
                 const Positioned.fill(
                   child: DesktopRoyalEntry(name: 'ثائر'),
