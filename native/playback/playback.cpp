@@ -1,10 +1,10 @@
 #include "playback.h"
 #include <opus.h>
-PlaybackEncoder::PlaybackEncoder(int rate, bool music_quality) : samples_(rate / 50) {
+PlaybackEncoder::PlaybackEncoder(int rate, bool music_quality, int music_bitrate) : samples_(rate / 50) {
   int error = OPUS_OK;
   encoder_ = opus_encoder_create(rate, 1, OPUS_APPLICATION_AUDIO, &error);
   if (encoder_) {
-    opus_encoder_ctl(encoder_, OPUS_SET_BITRATE(music_quality ? 56000 : 40000));
+    opus_encoder_ctl(encoder_, OPUS_SET_BITRATE(music_quality ? music_bitrate : 40000));
     if (music_quality) {
       opus_encoder_ctl(encoder_, OPUS_SET_SIGNAL(OPUS_SIGNAL_MUSIC));
     }
