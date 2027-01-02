@@ -1,4 +1,3 @@
-import 'dart:ui' show Paint, PaintingStyle, StrokeJoin;
 import 'package:flutter/widgets.dart';
 
 /* ═══════════ 6.59.80 الاسم المميز بألوان متحركة ═══════════
@@ -130,7 +129,7 @@ class _DesktopMovingNameTextState extends State<DesktopMovingNameText>
 
   void _syncMotion() {
     final animate = widget.colors.length >= 2 &&
-        TickerMode.of(context) &&
+        TickerMode.valuesOf(context).enabled &&
         !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
     if (animate) {
       if (!_controller.isAnimating) _controller.repeat();
