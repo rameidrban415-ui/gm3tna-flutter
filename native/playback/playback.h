@@ -5,7 +5,7 @@ struct OpusEncoder;
 
 class PlaybackEncoder {
  public:
-  explicit PlaybackEncoder(int rate);
+  explicit PlaybackEncoder(int rate, bool music_quality = false);
   ~PlaybackEncoder();
   PlaybackEncoder(const PlaybackEncoder&) = delete;
   PlaybackEncoder& operator=(const PlaybackEncoder&) = delete;
