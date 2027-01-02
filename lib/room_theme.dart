@@ -258,10 +258,8 @@ class RoomTheme {
 
 /// A single live palette for every route, including dialogs above the room.
 class RoomAppearance extends ValueNotifier<RoomTheme> {
-  RoomAppearance({bool? forDesktop})
-    : _forDesktop = forDesktop,
-      super(const RoomTheme());
-  final bool? _forDesktop;
+  RoomAppearance({this.forDesktop}) : super(const RoomTheme());
+  final bool? forDesktop;
   RoomTheme _saved = const RoomTheme();
   RoomTheme? _preview;
   final _updates = BuildSafeCallback();
@@ -284,7 +282,7 @@ class RoomAppearance extends ValueNotifier<RoomTheme> {
     _lastSettings = settings;
     _lastJoined = joined;
     _saved = joined
-        ? RoomTheme.fromSettings(settings, isRoomActive: true, forDesktop: _forDesktop)
+        ? RoomTheme.fromSettings(settings, isRoomActive: true, forDesktop: forDesktop)
         : const RoomTheme();
     if (!joined) _preview = null;
     _publish();
