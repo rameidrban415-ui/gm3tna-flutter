@@ -86,12 +86,17 @@ class RoomShareCapture {
         // «بلا مشاركة، فوراً ياخذ الصوت من الحاسبة كامل»: صوت كل البرامج
         // (الاغاني، اليوتيوب…) ما عدا صوت الغرفة نفسها (بلا صدى) — وبلا ما
         // يسأل عن جهاز. يحتاج ويندوز 10 نسخة 2004 أو أحدث.
-        active = await _windows.invokeMethod<bool>(
+        final opened = await _windows.invokeMethod<bool>(
               'start',
               <String, Object?>{'mode': 'system'},
-            ) ==
-            true;
-        if (active && generation == _generation) {
+            ) == true;
+        // A mic turn can end while the Windows device is still opening.
+        if (generation != _generation) {
+          try { await _windows.invokeMethod<void>('stop'); } catch (_) {}
+          return false;
+        }
+        active = opened;
+        if (active) {
           _timer = Timer.periodic(const Duration(milliseconds: 15),
               (_) => unawaited(_readWindows(generation)));
         }
@@ -144,6 +149,14 @@ class RoomShareCapture {
         await channel.invokeMethod<bool>('gain', {'gain': value});
       }
     } catch (_) {}
+  }
+
+  Future<double> sampleWindowsLevel() async {
+    if (kIsWeb || !Platform.isWindows || !active) return 0.0;
+    try {
+      final level = await _windows.invokeMethod<double>('level') ?? 0.0;
+      return active && level.isFinite ? level.clamp(0.0, 1.0).toDouble() : 0.0;
+    } catch (_) { return 0.0; }
   }
 
   Future<void> stop() async {
