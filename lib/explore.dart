@@ -2757,200 +2757,189 @@ class _ExploreFlowState extends State<ExploreFlow> {
             ),
           );
 
-    return Stack(
-      children: [
-        Column(
-          children: [
-            _desktopExploreToolbar(),
-            // مثل الصورة بالضبط: القائمتين بمربع واحد ملزوگات، بينهن خط واحد
-            // بس — بلا فراغات بيناتهن ولا فوكهن. حوالين المربع 6 رمادي.
-            Expanded(
-              child: Container(
-                color: const Color(0xFFE5E7E6),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFA0A0A4)),
-                  ),
-                  child: Row(
-                    textDirection: TextDirection.ltr,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_tab != 1 && !(_searchOpen && _searchCtrl.text.trim().isNotEmpty)) ...[
-                        SizedBox(width: 278, child: left),
-                        const ColoredBox(
-                          color: Color(0xFFA0A0A4),
-                          child: SizedBox(width: 1),
+    // جمعتنا: لوحة الدول والغرف مستقلة، بلا مساحة إعلانية.
+    return ColoredBox(
+      color: const Color(0xFF143E45),
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              _desktopExploreToolbar(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      textDirection: TextDirection.ltr,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: (constraints.maxWidth * .24).clamp(278.0, 355.0).toDouble(),
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFF9ABABD)),
+                          ),
+                          child: left,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF3F8F7),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFF9ABABD)),
+                            ),
+                            child: right,
+                          ),
                         ),
                       ],
-                      Expanded(child: right),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            _desktopStatsBar(totalUsers, totalRooms),
-          ],
-        ),
-        if (firstLoad) const Positioned.fill(child: _FirstLoadOverlay()),
-      ],
+              _desktopStatsBar(totalUsers, totalRooms),
+            ],
+          ),
+          if (firstLoad) const Positioned.fill(child: _FirstLoadOverlay()),
+        ],
+      ),
     );
   }
 
   /// الشريط اللي تحت (الصورة 3): يسار، 👥 «2668 مستخدم» و🗨 «211 غرفة».
   Widget _desktopStatsBar(int users, int rooms) {
-    const style = TextStyle(fontSize: 11.5, color: Color(0xFF333333));
+    const style = TextStyle(fontSize: 12.5, color: Colors.white);
+    const gold = Color(0xFFE8C477);
     return Container(
-      height: 25,
-      color: const Color(0xFFE5E7E6),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: 31,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         textDirection: TextDirection.ltr,
         children: [
-          Image.asset('assets/room_icons/users_gray.png', width: 22, height: 22),
-          const SizedBox(width: 6),
-          Text('مستخدم $users', textDirection: TextDirection.rtl, style: style),
-          const SizedBox(width: 26),
-          Image.asset('assets/room_icons/rooms_gray.png', width: 22, height: 22),
-          const SizedBox(width: 6),
-          Text('غرفة $rooms', textDirection: TextDirection.rtl, style: style),
+          const Icon(Icons.people_outline, size: 19, color: gold),
+          const SizedBox(width: 5),
+          Text('المتصلون: '+users.toString(), textDirection: TextDirection.rtl, style: style),
+          const SizedBox(width: 24),
+          const Icon(Icons.forum_outlined, size: 18, color: gold),
+          const SizedBox(width: 5),
+          Text('الغرف: '+rooms.toString(), textDirection: TextDirection.rtl, style: style),
         ],
       ),
     );
   }
 
   Widget _desktopExploreToolbar() {
-    Widget tool(String tooltip, Widget icon, VoidCallback onTap, {bool active = false}) =>
+    const gold = Color(0xFFE8C477);
+    const light = Color(0xFFE9F4F2);
+    Widget tool(String tooltip, IconData icon, VoidCallback onTap, {bool active = false}) =>
         Tooltip(
           message: tooltip,
           child: InkWell(
             onTap: onTap,
+            borderRadius: BorderRadius.circular(7),
             child: Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              child: icon,
+              width: 40,
+              height: 36,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: active ? const Color(0xFF143E45) : Colors.transparent,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Icon(icon, size: 23, color: active ? gold : light),
             ),
           ),
         );
+    final featured = _country != null && isFeaturedRoomsCategory(_country!);
     return Container(
-      color: const Color(0xFFE5E7E6),
-      height: 42,
-      padding: const EdgeInsets.only(left: 12, right: 8),
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+      decoration: BoxDecoration(
+        color: const Color(0xFF27565B),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 7),
       child: Row(
         textDirection: TextDirection.ltr,
         children: [
-          tool(
-            'الدول',
-            Opacity(
-              opacity: _tab == 1 ? 0.35 : 1,
-              // الدبوس مثل الصورة: أزرق فاتح بحافة رمادية غامقة.
-              child: const SizedBox(
-                width: 32,
-                height: 32,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(Icons.location_on, size: 34, color: Color(0xFF3F5566)),
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 3),
-                      child: Icon(Icons.location_on, size: 26, color: Color(0xFF8DBCE0)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            () {
-              setState(() {
-                _tab = 0;
-                _searchOpen = false;
-                _searchCtrl.clear();
-              });
+          tool('الدول', Icons.public, () {
+            setState(() {
+              _tab = 0;
+              _searchOpen = false;
+              _searchCtrl.clear();
+            });
+            unawaited(widget.client.loadCountries());
+          }, active: _tab == 0 && !_searchOpen && !featured),
+          tool('الغرف المميزة', Icons.workspace_premium_outlined, () {
+            final categories = widget.client.countries.where(isFeaturedRoomsCategory);
+            if (categories.isEmpty) {
               unawaited(widget.client.loadCountries());
-            },
-            active: _tab == 0 && !_searchOpen,
-          ),
-          tool(
-            'المفضلة',
-            Opacity(
-              opacity: _tab == 1 ? 1 : 0.45,
-              child: Image.asset('assets/reference_icons/fav1.png', width: 30, height: 30),
-            ),
-            () => _selectExploreTab(1),
-            active: _tab == 1,
-          ),
-          Container(
-            width: 1,
-            height: 28,
-            margin: const EdgeInsets.symmetric(horizontal: 6),
-            color: const Color(0xFFB9B9B9),
-          ),
-          SizedBox(
-            width: 255,
-            height: 30,
-            // اتجاه الحقل يسار→يمين حتى العدسة تطلع آخره يمين (مثل الصورة).
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: TextField(
-              controller: _searchCtrl,
-              onChanged: (value) {
-                setState(() {
-                  _searchOpen = value.trim().isNotEmpty;
-                  if (_searchOpen) _tab = 2;
-                  if (!_searchOpen && _tab == 2) _tab = 0;
-                });
-                if (value.trim().isNotEmpty) unawaited(_ensureAllRoomsLoaded());
-              },
-              style: const TextStyle(fontSize: 14),
-              decoration: InputDecoration(
-                suffixIconConstraints: const BoxConstraints(minWidth: 30, minHeight: 26),
-                prefixIcon: null,
-                suffixIcon: _searchCtrl.text.isEmpty
-                    ? const Icon(Icons.search, size: 20, color: Color(0xFF222222))
-                    : InkWell(
-                        onTap: () => setState(() {
-                          _searchCtrl.clear();
-                          _searchOpen = false;
-                          if (_tab == 2) _tab = 0;
-                        }),
-                        child: const Icon(Icons.close_rounded, size: 18),
+              return;
+            }
+            setState(() {
+              _searchOpen = false;
+              _searchCtrl.clear();
+            });
+            _openCountry(categories.first);
+          }, active: _tab == 0 && !_searchOpen && featured),
+          tool('المفضلة', Icons.star_rounded, () => _selectExploreTab(1), active: _tab == 1),
+          const SizedBox(width: 8),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: SizedBox(
+                height: 34,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchOpen = value.trim().isNotEmpty;
+                        if (_searchOpen) _tab = 2;
+                        if (!_searchOpen && _tab == 2) _tab = 0;
+                      });
+                      if (value.trim().isNotEmpty) unawaited(_ensureAllRoomsLoaded());
+                    },
+                    style: const TextStyle(fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: 'بحث عن غرفة',
+                      hintTextDirection: TextDirection.rtl,
+                      suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                      suffixIcon: _searchCtrl.text.isEmpty
+                          ? const Icon(Icons.search, size: 20, color: Color(0xFF27565B))
+                          : InkWell(
+                              onTap: () => setState(() {
+                                _searchCtrl.clear();
+                                _searchOpen = false;
+                                if (_tab == 2) _tab = 0;
+                              }),
+                              child: const Icon(Icons.close_rounded, size: 18),
+                            ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(7),
+                        borderSide: const BorderSide(color: Color(0xFF9ABABD)),
                       ),
-                filled: true,
-                fillColor: Colors.white,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFB5B5B5)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFB5B5B5)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(7),
+                        borderSide: const BorderSide(color: Color(0xFF9ABABD)),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
             ),
           ),
           const Spacer(),
-          Container(
-            width: 1,
-            height: 28,
-            margin: const EdgeInsets.only(right: 6),
-            color: const Color(0xFFB9B9B9),
-          ),
           KeyedSubtree(
             key: _desktopMenuKey,
-            child: tool(
-              'القائمة',
-              Image.asset(
-                'assets/reference_icons/menu.png',
-                width: 30,
-                height: 30,
-                filterQuality: FilterQuality.medium,
-              ),
-              () => unawaited(_desktopExploreMenu()),
-            ),
+            child: tool('القائمة', Icons.menu_rounded, () => unawaited(_desktopExploreMenu())),
           ),
         ],
       ),
@@ -4032,20 +4021,20 @@ class _DesktopCountryTile extends StatelessWidget {
     final name = (data['name'] ?? '').toString();
     final flag = (data['flag'] ?? '🌍').toString();
     final featured = isFeaturedRoomsCategory(data);
-    const stat = TextStyle(fontSize: 12, color: Color(0xFF9A9A9A), height: 1.1);
+    const stat = TextStyle(fontSize: 12, color: Color(0xFF596F70), height: 1.1);
     return InkWell(
       onTap: onTap,
       // مرور الماوس أزرق فاتح مثل قوائم ويندوز.
-      hoverColor: const Color(0x3391C9F7),
+      hoverColor: const Color(0x333A8182),
       child: Container(
-        height: 43,
+        height: 53,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFA4D9E3) : Colors.white,
+          color: selected ? const Color(0xFFD5EBE6) : Colors.white,
           border: const Border(
-            bottom: BorderSide(color: Color(0xFFA0A0A4), width: 1),
+            bottom: BorderSide(color: Color(0xFFD9E5E3), width: 1),
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           textDirection: TextDirection.ltr,
           children: [
@@ -4053,7 +4042,7 @@ class _DesktopCountryTile extends StatelessWidget {
               width: 32,
               height: 32,
               child: featured
-                  ? Image.asset('assets/room_icons/featured_star.png', width: 32, height: 32)
+                  ? const Icon(Icons.workspace_premium, size: 30, color: Color(0xFFB08524))
                   : ClipOval(child: countryFlagVisual(code, flag, size: 32)),
             ),
             const SizedBox(width: 6),
@@ -4073,7 +4062,7 @@ class _DesktopCountryTile extends StatelessWidget {
                     textAlign: TextAlign.left,
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w700,
                       color: Color(0xFF111111),
                       height: 1.15,
                     ),
@@ -4082,11 +4071,11 @@ class _DesktopCountryTile extends StatelessWidget {
                   Row(
                     textDirection: TextDirection.ltr,
                     children: [
-                      Image.asset('assets/room_icons/users_gray.png', width: 22, height: 22),
+                      const Icon(Icons.people_outline, size: 16, color: Color(0xFF668181)),
                       const SizedBox(width: 3),
                       Text('مستخدم $people', textDirection: TextDirection.rtl, style: stat),
                       const SizedBox(width: 12),
-                      Image.asset('assets/room_icons/rooms_gray.png', width: 22, height: 22),
+                      const Icon(Icons.forum_outlined, size: 16, color: Color(0xFF668181)),
                       const SizedBox(width: 3),
                       Text('غرفة $rooms', textDirection: TextDirection.rtl, style: stat),
                     ],
@@ -4126,25 +4115,19 @@ class _DesktopRoomTile extends StatelessWidget {
       // «اسم الغرفة من برا كبره شوية ويا الأيقونة» (v6.59.61): الصف 44
       // (كان 40)، الأيقونة 32 (كانت 28)، والاسم 15 (كان 13).
       child: Container(
-        height: 44,
+        height: 48,
         decoration: BoxDecoration(
-          color: featured ? const Color(0xFFE3F0FF) : Colors.white,
+          color: featured ? const Color(0xFFE6F3F0) : Colors.white,
           border: const Border(
-            bottom: BorderSide(color: Color(0xFFEFEFEF), width: 1),
+            bottom: BorderSide(color: Color(0xFFD9E5E3), width: 1),
           ),
         ),
-        padding: const EdgeInsets.only(left: 6, right: 4),
+        padding: const EdgeInsets.only(left: 10, right: 10),
         child: Row(
           textDirection: TextDirection.ltr,
           children: [
-            Image.asset(
-              featured
-                  ? 'assets/reference_icons/room1.png'
-                  : 'assets/reference_icons/room_pc.png',
-              width: 32,
-              height: 32,
-              fit: BoxFit.contain,
-            ),
+            Icon(featured ? Icons.workspace_premium : Icons.forum_outlined,
+              size: 28, color: featured ? const Color(0xFFB08524) : gm3tnaDarkTeal),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
@@ -4167,14 +4150,8 @@ class _DesktopRoomTile extends StatelessWidget {
                 width: 38,
                 height: 44,
                 child: Center(
-                  child: Image.asset(
-                    isFav
-                        ? 'assets/reference_icons/fav1.png'
-                        : 'assets/reference_icons/fav0.png',
-                    width: 30,
-                    height: 30,
-                    filterQuality: FilterQuality.medium,
-                  ),
+                  child: Icon(isFav ? Icons.star_rounded : Icons.star_border_rounded,
+                    size: 26, color: isFav ? const Color(0xFFB08524) : gm3tnaDarkTeal),
                 ),
               ),
             ),
