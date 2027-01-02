@@ -303,7 +303,7 @@ void LoopbackCapture::Stop() {
 }
 HRESULT LoopbackCapture::Start(bool choose_output) {
   Stop();
-  encoder_ = std::make_unique<PlaybackEncoder>(48000);
+  encoder_ = std::make_unique<PlaybackEncoder>(48000, true);
   if (!encoder_->ready()) return E_FAIL;
   ComPtr<IMMDeviceEnumerator> enumerator;
   ComPtr<IMMDevice> device;
@@ -446,7 +446,7 @@ void LoopbackCapture::SystemLoop() {
   if (SUCCEEDED(hr)) hr = client->GetService(IID_PPV_ARGS(capture.GetAddressOf()));
   std::unique_ptr<PlaybackEncoder> encoder;
   if (SUCCEEDED(hr)) {
-    encoder = std::make_unique<PlaybackEncoder>(48000);
+    encoder = std::make_unique<PlaybackEncoder>(48000, true);
     if (!encoder->ready()) hr = E_FAIL;
   }
   if (SUCCEEDED(hr)) hr = client->Start();
