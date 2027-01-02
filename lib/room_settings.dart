@@ -1264,7 +1264,9 @@ class _RoomSettingsPageState extends State<_RoomSettingsPage> {
 
   void _saveSettings() {
     if (!widget.client.canManageRoomSettings ||
-        widget.client.roomId != _roomAtOpen) return;
+        widget.client.roomId != _roomAtOpen) {
+      return;
+    }
     final durations = <String, int>{};
     for (final entry in _rankSeconds.entries) {
       final parsed = int.tryParse(entry.value.text.trim());
