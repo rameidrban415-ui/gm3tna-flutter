@@ -1635,7 +1635,7 @@ class _DmChatPageState extends State<DmChatPage> {
               if (!roohDesktop) _contactBar(),
               Expanded(
                 child: roomChatBackground(
-                  context, !chatOldTextDesign.value, Colors.white,
+                  context, !chatOldTextDesign.value, roohDesktop ? activeRoomTheme.chatColor : Colors.white,
                   messages.isEmpty
                       ? _emptyState()
                       : Stack(
@@ -1770,7 +1770,7 @@ class _DmChatPageState extends State<DmChatPage> {
     final markAsset = hasRoyalCard(profileType)
         ? 'assets/reference_icons/p.png'
         : 'assets/reference_icons/r.png';
-    final textColor = Color(
+    final textColor = activeRoomTheme.messageTextColor(
       int.tryParse('${m['textColor'] ?? ''}') ??
           (mine ? widget.client.profileTextColor : 0xFF111827),
     );
@@ -1825,7 +1825,7 @@ class _DmChatPageState extends State<DmChatPage> {
         nameColor: railColor, profileMarkAsset: actualMember!=null && actualMember.badge.isNotEmpty ? '${widget.client.httpBase}${actualMember.badge}' : markAsset, time: at == 0 ? '' :
           roomClock(DateTime.fromMillisecondsSinceEpoch(at)),
         clockWithSeconds: time, bubble: !chatOldTextDesign.value,
-        backgroundColor: Colors.white, content: content,
+        backgroundColor: roohDesktop ? activeRoomTheme.chatColor : Colors.white, content: content,
         textSize: fontSize,
       ),
     );
