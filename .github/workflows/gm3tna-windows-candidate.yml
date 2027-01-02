@@ -1,0 +1,82 @@
+name: GM3TNA Windows candidate 6.59.89
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'feature/gm3tna-desktop-room-layout'
+permissions:
+  contents: read
+concurrency:
+  group: gm3tna-windows-candidate
+  cancel-in-progress: true
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare Windows and brand icon
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter --version
+          python -m pip install Pillow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "from PIL import Image; im=Image.open('assets/gm3tna_logo.png').convert('RGBA'); im.thumbnail((256,256)); im.save('windows/runner/resources/app_icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Run tests
+        run: flutter test --no-pub
+      - name: Build native Windows x64 release
+        run: flutter build windows --release --no-pub --build-name=6.59.89 --build-number=120306 --dart-define=ROOH_SERVER=wss://gm3tnachat.devs.surf/ws
+      - name: Validate release bundle and bundle MSVC runtime
+        shell: pwsh
+        run: |
+          $release = Join-Path $PWD 'build/windows/x64/runner/Release'
+          foreach ($f in @('rooh_voice.exe','flutter_windows.dll','data/app.so','data/flutter_assets')) {
+            if (!(Test-Path (Join-Path $release $f))) { throw "Missing $f" }
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products * -property installationPath
+          $crt = Get-ChildItem (Join-Path $vs 'VC/Redist/MSVC') -Recurse -Filter 'vcruntime140.dll' | Where-Object { $_.FullName -match '\\x64\\Microsoft\.VC\d+\.CRT\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Microsoft x64 runtime not found' }
+          Copy-Item (Join-Path $crt.DirectoryName '*.dll') $release -Force
+          Get-ChildItem $release | Select-Object Name,Length | Format-Table
+      - name: Build EXE installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler not found' }
+          $installer = (Get-Content 'installer/gm3tna-windows.iss' -Raw).Replace('6.59.87','6.59.89')
+          Set-Content 'installer/gm3tna-windows-test.iss' $installer
+          & $iscc 'installer/gm3tna-windows-test.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = 'dist/GM3TNA-Windows-6.59.89-Setup-x64.exe'
+          if (!(Test-Path $exe)) { throw 'Installer missing' }
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+          (Get-FileHash $exe -Algorithm SHA256).Hash | Set-Content 'dist/GM3TNA-Windows-6.59.89-Setup-x64.sha256'
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: GM3TNA-Windows-6.59.89-TEST-Setup-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload portable Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GM3TNA-Windows-6.59.89-TEST-Portable-x64
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
