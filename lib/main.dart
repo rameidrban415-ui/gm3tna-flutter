@@ -2761,14 +2761,18 @@ class _HomePageState extends State<HomePage>
    * (Flutter يتخطاها) وكل وحدة تتحدث لحالها بس لمن يتغيّر شي يخصها. */
   Widget? _chatCardWidget;
   double _chatCardTextSize = -1;
+  Color? _chatCardBackground;
 
   Widget get _chatCardCached {
-    if (_chatCardWidget == null || _chatCardTextSize != _chatTextSize) {
+    final background = roohDesktop ? activeRoomTheme.chatColor : Colors.white;
+    if (_chatCardWidget == null || _chatCardTextSize != _chatTextSize ||
+        _chatCardBackground != background) {
+      _chatCardBackground = background;
       _chatCardTextSize = _chatTextSize;
       _chatCardWidget = _ChatCard(
         onWelcome: _prepareJoinWelcome,
         localTextSize: _chatTextSize,
-        backgroundColor: Colors.white,
+        backgroundColor: background,
       );
     }
     return _chatCardWidget!;
@@ -2800,13 +2804,14 @@ class _HomePageState extends State<HomePage>
   static const Color _kDesktopGold = Color(0xFFE8C477);
 
   Widget _desktopRoom() {
-    final roomTheme = RoomTheme.fromSettings(_client.roomSettings);
+    final roomTheme = RoomTheme.fromSettings(_client.roomSettings, isRoomActive: true);
     final offline = _client.wantsRoomSession && _client.status != LinkStatus.online;
     final me = _client.memberById(_client.selfId);
     final micDisplay = _micInfoDisplay();
     final currentSpeaker = micDisplay.title == kMicFreeTitle ? 'لا يوجد متحدث' : micDisplay.title;
-    const bar = _kDesktopShell;
-    const barText = Colors.white;
+    final bar = roomTheme.frameColor ?? _kDesktopShell;
+    final barText = roomTheme.barTextColor;
+    final panelBar = roomTheme.barColor;
     const gap = 8.0;
     return DesktopWindowBorder(
       color: bar,
@@ -2818,7 +2823,7 @@ class _HomePageState extends State<HomePage>
             BoxDecoration panel(Color color) => BoxDecoration(
               color: color,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: _kDesktopPanelLine),
+              border: Border.all(color: Color.lerp(bar, Colors.white, .48)!),
             );
             return Column(
               children: [
@@ -2844,7 +2849,7 @@ class _HomePageState extends State<HomePage>
                                   overflow: TextOverflow.ellipsis,
                                   textDirection: TextDirection.rtl,
                                   textAlign: TextAlign.left,
-                                  style: const TextStyle(color: barText, fontSize: 14,
+                                  style: TextStyle(color: barText, fontSize: 14,
                                       fontWeight: FontWeight.w700)),
                               ),
                             ],
@@ -2860,7 +2865,7 @@ class _HomePageState extends State<HomePage>
                   height: 36,
                   margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF22555B),
+                    color: panelBar,
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: Row(
@@ -2881,15 +2886,15 @@ class _HomePageState extends State<HomePage>
                           if (selected == 'save') await _savePublicChat();
                           if (selected == 'leave') await _leaveRoomToExplore();
                         },
-                        child: const Text('ملف', style: TextStyle(color: barText)),
+                        child: Text('ملف', style: TextStyle(color: barText)),
                       )),
                       Builder(builder: (menuContext) => TextButton(
                         onPressed: () => unawaited(_desktopSelfMenu(menuContext)),
-                        child: const Text('خيارات', style: TextStyle(color: barText)),
+                        child: Text('خيارات', style: TextStyle(color: barText)),
                       )),
                       TextButton(
                         onPressed: () => unawaited(showDesktopAbout(context)),
-                        child: const Text('مساعدة', style: TextStyle(color: barText)),
+                        child: Text('مساعدة', style: TextStyle(color: barText)),
                       ),
                     ],
                   ),
@@ -2906,7 +2911,7 @@ class _HomePageState extends State<HomePage>
                         Container(
                           width: membersWidth,
                           padding: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: panel(const Color(0xFF27565B)),
+                          decoration: panel(panelBar),
                           child: Row(
                             textDirection: TextDirection.ltr,
                             children: [
@@ -2919,9 +2924,9 @@ class _HomePageState extends State<HomePage>
                                     children: [
                                       ClipOval(child: avatarVisual(me?.avatar ?? _avatar, size: 30)),
                                       const SizedBox(width: 6),
-                                      const Text('أنا', style: TextStyle(
+                                      Text('أنا', style: TextStyle(
                                           fontSize: 14, fontWeight: FontWeight.w700, color: barText)),
-                                      const Icon(Icons.arrow_drop_down, size: 20, color: barText),
+                                      Icon(Icons.arrow_drop_down, size: 20, color: barText),
                                     ],
                                   ),
                                 ),
@@ -2941,7 +2946,7 @@ class _HomePageState extends State<HomePage>
                         const SizedBox(width: gap),
                         Expanded(
                           child: Container(
-                            decoration: panel(const Color(0xFF27565B)),
+                            decoration: panel(panelBar),
                             clipBehavior: Clip.antiAlias,
                             alignment: Alignment.bottomLeft,
                             padding: const EdgeInsets.fromLTRB(5, 4, 5, 0),
@@ -3028,7 +3033,7 @@ class _HomePageState extends State<HomePage>
                                   children: [
                                     Expanded(
                                       child: Container(
-                                        decoration: panel(const Color(0xFF27565B)),
+                                        decoration: panel(panelBar),
                                         clipBehavior: Clip.antiAlias,
                                         child: _desktopMicControls(barText),
                                       ),
@@ -3038,7 +3043,7 @@ class _HomePageState extends State<HomePage>
                                       height: 56,
                                       padding: const EdgeInsets.symmetric(horizontal: 12),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF102B30),
+                                        color: Color.lerp(bar, Colors.black, .28),
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(color: _kDesktopGold),
                                       ),
@@ -3064,7 +3069,7 @@ class _HomePageState extends State<HomePage>
                               const SizedBox(width: gap),
                               Expanded(
                                 child: Container(
-                                  decoration: panel(const Color(0xFF27565B)),
+                                  decoration: panel(panelBar),
                                   child: _desktopComposer(),
                                 ),
                               ),
@@ -3086,18 +3091,18 @@ class _HomePageState extends State<HomePage>
                         const Icon(Icons.people_outline, color: _kDesktopGold, size: 16),
                         const SizedBox(width: 5),
                         Text('عدد المتصلين: '+_client.members.length.toString(),
-                          style: const TextStyle(color: barText, fontSize: 12)),
+                          style: TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
                         Text('اسم المستخدم: '+(me?.name ?? _client.myName),
-                          style: const TextStyle(color: barText, fontSize: 12)),
+                          style: TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
                         const Icon(Icons.mic_none, color: _kDesktopGold, size: 16),
                         const SizedBox(width: 5),
                         Text('المتحدث الآن: '+currentSpeaker,
-                          style: const TextStyle(color: barText, fontSize: 12)),
+                          style: TextStyle(color: barText, fontSize: 12)),
                         const SizedBox(width: 18),
                         Text('اسم الروم: '+_client.roomName,
-                          style: const TextStyle(color: barText, fontSize: 12)),
+                          style: TextStyle(color: barText, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -3389,6 +3394,7 @@ class _HomePageState extends State<HomePage>
   );
 
   Widget _desktopComposerBody() {
+    final theme = RoomTheme.fromSettings(_client.roomSettings, isRoomActive: true);
     final dmId = DesktopDmTabs.i.selected;
     final dmBlocked = dmId.isEmpty
         ? null
@@ -3446,7 +3452,7 @@ class _HomePageState extends State<HomePage>
                 child: TextButton.icon(
                   onPressed: stopped ? null : _sendChat,
                   icon: const Icon(Icons.send_rounded, size: 17, color: Color(0xFFE8C477)),
-                  label: const Text('إرسال', style: TextStyle(color: Colors.white)),
+                  label: Text('إرسال', style: TextStyle(color: theme.barTextColor)),
                 ),
               ),
             ],
@@ -3462,7 +3468,7 @@ class _HomePageState extends State<HomePage>
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.composerColor ?? Colors.white,
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(color: _kDesktopPanelLine),
               ),
@@ -3480,7 +3486,7 @@ class _HomePageState extends State<HomePage>
                 onEditingComplete: _sendChat,
                 maxLines: 1,
                 textAlign: TextAlign.left,
-                style: TextStyle(fontSize: 16, color: Color(_client.profileTextColor)),
+                style: TextStyle(fontSize: 16, color: theme.inputTextColor(_client.profileTextColor)),
                 decoration: InputDecoration(
                   hintText: dmId.isNotEmpty
                       ? (dmBlocked ?? '')
@@ -3488,7 +3494,7 @@ class _HomePageState extends State<HomePage>
                       ? 'تم ايقافك'
                       : 'اكتب رسالة...',
                   hintTextDirection: TextDirection.rtl,
-                  hintStyle: const TextStyle(fontSize: 15, color: kTextFaint),
+                  hintStyle: TextStyle(fontSize: 15, color: (theme.composerTextColor ?? kTextFaint).withValues(alpha: .65)),
                   filled: false,
                   isDense: true,
                   border: InputBorder.none,
@@ -5494,7 +5500,7 @@ class _ChatCardState extends State<_ChatCard>
 }
 
 Widget roomChatBackground(BuildContext context, bool bubbleDesign, Color backgroundColor, Widget content) {
-  if (!bubbleDesign) {
+  if (!bubbleDesign || roohDesktop) {
     return ColoredBox(color: backgroundColor, child: content);
   }
   // التصميم الجديد: خلفية الروم المزخرفة بلون الغرفة والرسائل فقاعات فوقها.
@@ -5838,7 +5844,7 @@ class _RoomWelcomeMessage extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 84),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: roohDesktop ? backgroundColor : Colors.white,
             borderRadius: BorderRadius.circular(14),
           ),
           alignment: Alignment.topCenter,
@@ -5846,10 +5852,10 @@ class _RoomWelcomeMessage extends StatelessWidget {
             text,
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: roomWelcomeTextFontSize,
               height: 1.6,
-              color: Color(0xFF111111),
+              color: activeRoomTheme.chatTextColor ?? const Color(0xFF111111),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -5890,7 +5896,7 @@ class _RoomWelcomeMessage extends StatelessWidget {
                   ? 13 * desktopChatZoom(textSize)
                   : roomWelcomeTextFontSize,
               height: 1.45,
-              color: const Color(0xFF000000),
+              color: activeRoomTheme.chatTextColor ?? const Color(0xFF000000),
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -5902,7 +5908,8 @@ class _RoomWelcomeMessage extends StatelessWidget {
 
 /// ذيل فقاعة الرسالة: مثلث أبيض صغير يطلع من الزاوية العليا اليسرى.
 class _BubbleTailPainter extends CustomPainter {
-  const _BubbleTailPainter();
+  const _BubbleTailPainter([this.color = Colors.white]);
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -5911,11 +5918,11 @@ class _BubbleTailPainter extends CustomPainter {
       ..lineTo(8, 0)
       ..lineTo(0, 11)
       ..close();
-    canvas.drawPath(path, Paint()..color = Colors.white);
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BubbleTailPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// نافذة «...» فوك شريط الكتابة (العام والخاص نفس الشي): «ارسال صورة»
@@ -6531,7 +6538,7 @@ class _MessageBubble extends StatelessWidget {
       // ويطبقن على كلام كل الرسائل عندي. بالحاسبة الاسم والصورة والوقت
       // والسمايلات يكبرون وياه هم.
       content = roomChatText(
-        messageFontSize, Color(message.textColor),
+        messageFontSize, activeRoomTheme.messageTextColor(message.textColor),
         // «من اكبر الخط السمايلات ما تكبر»: حجمها ثابت. «السمايلات غير
         // مفعلة» بالغرفة: يطلع اختصار السمايل بس (مثل «:10.»).
         _mentionAwareSpans(
@@ -6622,12 +6629,12 @@ Widget roomChatMessageLayout(BuildContext context, {
             const SizedBox(width: 11),
             Flexible(
               child: CustomPaint(
-                painter: const _BubbleTailPainter(),
+                painter: _BubbleTailPainter(roohDesktop ? backgroundColor : Colors.white),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.only(
+                  decoration: BoxDecoration(
+                    color: roohDesktop ? backgroundColor : Colors.white,
+                    borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(10),
                       bottomLeft: Radius.circular(10),
                       bottomRight: Radius.circular(10),
