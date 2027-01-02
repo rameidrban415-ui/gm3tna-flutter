@@ -2109,7 +2109,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       // «بلا مشاركة، فوراً ياخذ الصوت من الحاسبة كامل»: صوت
                       // البرامج كله (الاغاني واليوتيوب) يطلع ويا المايك.
                       if (!kIsWeb && Platform.isWindows)
-                        _deskCheck('ارسال صوت الحاسبة ويا المايك (الاغاني واليوتيوب)', _autoShare, (v) {
+                        _deskCheck('بث صوت الجهاز تلقائياً مع المايك (الطلعة التالية)', _autoShare, (v) {
                           setState(() => _autoShare = v);
                           unawaited(() async {
                             try {
