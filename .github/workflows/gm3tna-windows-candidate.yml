@@ -1,9 +1,9 @@
-name: GM3TNA Windows candidate 6.59.89
+name: GM3TNA Windows candidate 6.59.90
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'feature/gm3tna-desktop-room-layout'
+      - 'feature/gm3tna-windows-direct-audio'
 permissions:
   contents: read
 concurrency:
@@ -35,7 +35,7 @@ jobs:
       - name: Run tests
         run: flutter test --no-pub
       - name: Build native Windows x64 release
-        run: flutter build windows --release --no-pub --build-name=6.59.89 --build-number=120306 --dart-define=ROOH_SERVER=wss://gm3tnachat.devs.surf/ws
+        run: flutter build windows --release --no-pub --build-name=6.59.90 --build-number=120307 --dart-define=ROOH_SERVER=wss://gm3tnachat.devs.surf/ws
       - name: Validate release bundle and bundle MSVC runtime
         shell: pwsh
         run: |
@@ -58,25 +58,25 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           if (!(Test-Path $iscc)) { throw 'Inno Setup compiler not found' }
-          $installer = (Get-Content 'installer/gm3tna-windows.iss' -Raw).Replace('6.59.87','6.59.89')
+          $installer = (Get-Content 'installer/gm3tna-windows.iss' -Raw).Replace('6.59.87','6.59.90')
           Set-Content 'installer/gm3tna-windows-test.iss' $installer
           & $iscc 'installer/gm3tna-windows-test.iss'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $exe = 'dist/GM3TNA-Windows-6.59.89-Setup-x64.exe'
+          $exe = 'dist/GM3TNA-Windows-6.59.90-Setup-x64.exe'
           if (!(Test-Path $exe)) { throw 'Installer missing' }
           Get-FileHash $exe -Algorithm SHA256 | Format-List
-          (Get-FileHash $exe -Algorithm SHA256).Hash | Set-Content 'dist/GM3TNA-Windows-6.59.89-Setup-x64.sha256'
+          (Get-FileHash $exe -Algorithm SHA256).Hash | Set-Content 'dist/GM3TNA-Windows-6.59.90-Setup-x64.sha256'
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: GM3TNA-Windows-6.59.89-TEST-Setup-x64
+          name: GM3TNA-Windows-6.59.90-TEST-Setup-x64
           path: dist/*
           if-no-files-found: error
           retention-days: 14
       - name: Upload portable Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: GM3TNA-Windows-6.59.89-TEST-Portable-x64
+          name: GM3TNA-Windows-6.59.90-TEST-Portable-x64
           path: build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14
