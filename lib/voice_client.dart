@@ -1187,6 +1187,13 @@ class VoiceClient extends ChangeNotifier {
     if (rawColors is Map) {
       incoming['roomColors'] = Map<String, dynamic>.from(rawColors);
     }
+    final rawWindowsColors = incoming['windowsRoomColors'];
+    if (rawWindowsColors is Map) {
+      incoming['windowsRoomColors'] = Map<String, dynamic>.from(rawWindowsColors);
+    } else {
+      // A legacy server has no Windows palette. Do not retain the last room's.
+      incoming['windowsRoomColors'] = <String, dynamic>{};
+    }
     roomSettings = <String, dynamic>{...roomSettings, ...incoming};
   }
 
