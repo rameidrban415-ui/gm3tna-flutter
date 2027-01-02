@@ -1620,6 +1620,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Future<void> _togglePhoneAudioSharing() async {
+    if (_client.usesWindowsDirectAudio) return;
     if (!_client.micOn || !_client.microphoneReady) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('شغّل المايك أولاً حتى تشارك صوت الجهاز')),
@@ -3033,6 +3034,18 @@ class _HomePageState extends State<HomePage>
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_client.usesWindowsDirectAudio)
+                          Tooltip(
+                            message: _client.phoneAudioError ??
+                                'صوت الجهاز منفصل عن المايك. ينتهي البث عند نزولك من المايك؛ يمكن إيقافه من الإعدادات.',
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              child: Text(_client.windowsAudioStatus,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: barText, fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
                         if (_client.phoneAudioSharing) _shareVolumeBar(),
                         SizedBox(
                           height: 116,
@@ -3455,7 +3468,7 @@ class _HomePageState extends State<HomePage>
                   action(Icons.delete_sweep, const Color(0xFFFF8585), 'مسح النص للجميع', () => unawaited(_confirmDesktopClear()), enabled: canClear),
                   action(Icons.format_size, const Color(0xFFEDEDED), 'تغيير الخط', () => unawaited(_showProfileSettings()), enabled: !stopped),
                   action(Icons.palette, const Color(0xFFD6A2FF), 'لون الخط', () => unawaited(_showProfileSettings()), enabled: !stopped),
-                  if (_client.supportsDeviceShare) action(_client.phoneAudioSharing ? Icons.volume_up : Icons.volume_off, const Color(0xFFA4D9FF), _client.phoneAudioSharing ? 'إيقاف بث صوت الجهاز' : 'بث صوت الجهاز', () => unawaited(_togglePhoneAudioSharing()), enabled: _client.micOn && _client.microphoneReady),
+                  if (_client.supportsDeviceShare && !_client.usesWindowsDirectAudio) action(_client.phoneAudioSharing ? Icons.volume_up : Icons.volume_off, const Color(0xFFA4D9FF), _client.phoneAudioSharing ? 'إيقاف بث صوت الجهاز' : 'بث صوت الجهاز', () => unawaited(_togglePhoneAudioSharing()), enabled: _client.micOn && _client.microphoneReady),
                 ],
               ),
             ),
@@ -3876,7 +3889,7 @@ class _HomePageState extends State<HomePage>
             'تحدث',
             () => unawaited(_toggleMic()),
             active: on && !talkStopped,
-            tooltip: on ? 'كتم المايك' : 'تشغيل المايك',
+            tooltip: on ? 'النزول من المايك وإيقاف بث الجهاز' : (_client.usesWindowsDirectAudio ? 'تشغيل المايك وبث صوت الجهاز تلقائياً' : 'تشغيل المايك'),
           ),
         ),
         const SizedBox(width: 4),
@@ -4327,7 +4340,7 @@ class _HomePageState extends State<HomePage>
       anchor = Rect.fromLTWH(10, size.height - 60, size.width - 20, 60);
     }
     // المتصفح هم: «مشاركة صوت الجهاز» (تبويب/شاشة/صوت الكمبيوتر).
-    final showPhoneAudio = _client.supportsDeviceShare;
+    final showPhoneAudio = _client.supportsDeviceShare && !_client.usesWindowsDirectAudio;
     // «لوحة التحكم» دائماً موجودة بالقائمة (مو بس لمن أدخل بلون).
     // ⚠️ مو Route: الكيبورد يبقى مفتوح والخيارات تطلع فوك شريط الكتابة.
     final picked = await showRefPopupKeepingFocus<String>(
@@ -10607,7 +10620,11 @@ class _DesktopAudioMetersState extends State<_DesktopAudioMeters> {
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Tooltip(message: 'مستوى المايك', child: meter('مايك', _mic)),
       const SizedBox(width: 5),
-      Tooltip(message: 'مستوى الصوت المستقبَل', child: meter('صوت', _speaker)),
+      Tooltip(
+        message: widget.client.usesWindowsDirectAudio && widget.client.micOn
+            ? 'مستوى صوت الجهاز المرسل' : 'مستوى الصوت المستقبَل',
+        child: meter(widget.client.usesWindowsDirectAudio && widget.client.micOn ? 'أغاني' : 'صوت', _speaker),
+      ),
     ]),
   );
 }
