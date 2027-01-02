@@ -153,8 +153,8 @@ class _RoyalHalo extends CustomPainter {
       final p = Path()..moveTo(centre.dx, centre.dy)
         ..lineTo(tip.dx - 5 * math.sin(a), tip.dy + 5 * math.cos(a))
         ..lineTo(tip.dx + 5 * math.sin(a), tip.dy - 5 * math.cos(a))..close();
-      canvas.drawPath(p, Paint()..shader = LinearGradient(
-        colors: [const Color(0xBFFFF4C4), const Color(0x00FFDB77)],
+      canvas.drawPath(p, Paint()..shader = const LinearGradient(
+        colors: [Color(0xBFFFF4C4), Color(0x00FFDB77)],
       ).createShader(Rect.fromPoints(centre, tip).inflate(1)));
     }
     for (var i = 0; i < 24; i++) {
@@ -262,7 +262,7 @@ class _CrownPainter extends CustomPainter {
       canvas.drawCircle(p.translate(-1, -1), 1.8, orb);
     }
     for (var i = 0; i < 5; i++) {
-      _spark(canvas, Offset(90 + i * 45, 103.0 - (i % 2) * 39),
+      _spark(canvas, Offset(90.0 + i * 45, 103.0 - (i % 2) * 39),
         5 + 2 * math.sin(phase.value * math.pi * 2 + i), .86);
     }
     canvas.restore();
