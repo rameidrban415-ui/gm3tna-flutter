@@ -8,7 +8,7 @@ void main() {
   test(
     'preview cancellation restores latest saved room and leaving resets it',
     () {
-      final appearance = RoomAppearance();
+      final appearance = RoomAppearance(forDesktop: false);
       addTearDown(appearance.dispose);
       const first = RoomTheme(barColor: Color(0xFF2699B2));
       const second = RoomTheme(barColor: Color(0xFF398568));
@@ -28,8 +28,26 @@ void main() {
     },
   );
 
+  test('Windows appearance updates independently and resets after leaving', () {
+    final appearance = RoomAppearance(forDesktop: true);
+    addTearDown(appearance.dispose);
+    appearance.updateRoom({
+      'roomColors': {'bar': 0xFFCC2211},
+      'windowsRoomColors': {'bar': 0xFF224466, 'frame': 0xFF332244},
+    }, joined: true);
+    expect(appearance.value.barColor, const Color(0xFF224466));
+    expect(appearance.value.frameColor, const Color(0xFF332244));
+    appearance.updateRoom({
+      'roomColors': {'bar': 0xFF00AA33},
+      'windowsRoomColors': {'bar': 0xFF224466, 'frame': 0xFF332244},
+    }, joined: true);
+    expect(appearance.value.barColor, const Color(0xFF224466));
+    appearance.updateRoom({}, joined: false);
+    expect(appearance.value, const RoomTheme());
+  });
+
   test('unchanged audio/client notifications do not rebuild the palette', () {
-    final appearance = RoomAppearance();
+    final appearance = RoomAppearance(forDesktop: false);
     addTearDown(appearance.dispose);
     var count = 0;
     appearance.addListener(() => count++);
